@@ -8,6 +8,8 @@ import { Header } from "@/components/Header";
 import Index from "./pages/Index";
 import { UFCPage } from "./pages/UFC";
 import { BoxingPage } from "./pages/Boxing";
+import { DecisionTodayPage } from "./pages/DecisionToday";
+import { SettingsPage } from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +30,8 @@ const App = () => {
                 <Route path="/" element={<Index />} />
                 <Route path="/ufc" element={<UFCPage adminMode={adminMode} />} />
                 <Route path="/boxing" element={<BoxingPage adminMode={adminMode} />} />
+                <Route path="/decision-today" element={<DecisionTodayPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </main>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Flame, Shield, Swords } from 'lucide-react';
+import { Flame, Shield, Swords, Target, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,8 @@ export function Header({ adminMode, onAdminModeChange }: HeaderProps) {
   const navItems = [
     { path: '/ufc', label: 'UFC', icon: Swords },
     { path: '/boxing', label: 'BOXING', icon: Shield },
+    { path: '/decision-today', label: 'DECISIÓN', icon: Target },
+    { path: '/settings', label: 'CONFIG', icon: Settings },
   ];
 
   return (
