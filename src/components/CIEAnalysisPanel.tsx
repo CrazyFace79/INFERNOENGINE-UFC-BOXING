@@ -268,10 +268,20 @@ export function CIEAnalysisPanel({
   const [isExpanded, setIsExpanded] = useState(false);
   const isF1Winner = predictedWinner === fighter1.name;
 
+  // Check if fighters have real data
+  const f1HasData = (fighter1.wins_total ?? 0) > 0 || (fighter1.losses_total ?? 0) > 0;
+  const f2HasData = (fighter2.wins_total ?? 0) > 0 || (fighter2.losses_total ?? 0) > 0;
+  const hasRealData = f1HasData && f2HasData;
+  const partialData = f1HasData || f2HasData;
+
+  // Score difference for visualization
+  const scoreDiff = Math.abs((f1Factors.totalScore || 0) - (f2Factors.totalScore || 0));
+  const isCloseFight = scoreDiff < 10;
+
   const confidenceChip = {
-    HIGH: { label: 'Datos: altos', className: 'bg-success/15 text-success' },
-    MEDIUM: { label: 'Datos: medios', className: 'bg-warning/15 text-warning' },
-    LOW: { label: 'Datos: bajos', className: 'bg-muted/30 text-muted-foreground' },
+    HIGH: { label: '✓ Datos verificados', className: 'bg-success/15 text-success' },
+    MEDIUM: { label: 'Datos parciales', className: 'bg-warning/15 text-warning' },
+    LOW: { label: '⚠️ Sin datos reales', className: 'bg-destructive/15 text-destructive' },
   }[dataConfidence];
 
   return (
@@ -282,14 +292,20 @@ export function CIEAnalysisPanel({
         className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-muted/20 hover:bg-muted/30 transition-colors text-left"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded bg-primary/10">
-            <Brain className="w-4 h-4 text-primary" />
+          <div className={cn(
+            "p-2 rounded",
+            hasRealData ? "bg-primary/10" : "bg-warning/10"
+          )}>
+            <Brain className={cn("w-4 h-4", hasRealData ? "text-primary" : "text-warning")} />
           </div>
           <div>
             <p className="text-[10px] tracking-wide text-muted-foreground">
               ANÁLISIS DE LUCHADORES (CIE)
             </p>
-            <p className="text-sm font-semibold">🧠 Ver análisis de combate</p>
+            <p className="text-sm font-semibold">
+              🧠 Ver análisis de combate
+              {!hasRealData && <span className="text-warning ml-2 text-xs">(datos limitados)</span>}
+            </p>
           </div>
         </div>
 
@@ -297,9 +313,22 @@ export function CIEAnalysisPanel({
           <span className={cn('px-2 py-1 rounded text-[10px] font-medium', confidenceChip.className)}>
             {confidenceChip.label}
           </span>
-          <div className="hidden md:block text-right">
-            <p className="text-xs text-muted-foreground">Ganador CIE</p>
-            <p className="text-xs font-medium">{predictedWinner}</p>
+          <div className="hidden md:flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">Proyección CIE</p>
+              <p className={cn(
+                "text-xs font-semibold",
+                hasRealData ? "text-primary" : "text-warning"
+              )}>
+                {predictedWinner}
+              </p>
+            </div>
+            {hasRealData && (
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Final probable</p>
+                <p className="text-xs font-medium">{likelyFinish}</p>
+              </div>
+            )}
           </div>
           {isExpanded ? (
             <ChevronUp className="w-4 h-4 text-muted-foreground" />
@@ -311,7 +340,70 @@ export function CIEAnalysisPanel({
 
       {isExpanded && (
         <div className="p-4 border-t border-border bg-background">
-          {/* Comparativa */}
+          {/* Warning for low data */}
+          {dataConfidence === 'LOW' && (
+            <div className="mb-4 p-3 rounded-lg bg-warning/10 border border-warning/30">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-warning mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-warning">Análisis con datos limitados</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    No se encontraron estadísticas detalladas para estos luchadores. 
+                    El análisis se basa en datos mínimos y NO debe usarse para tomar decisiones de apuesta.
+                    Pulsa "Sync APIs" para intentar obtener datos reales.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Score comparison bar */}
+          <div className="mb-4 p-3 rounded-lg bg-muted/20">
+            <div className="flex justify-between items-center mb-2">
+              <span className={cn(
+                "text-sm font-semibold",
+                isF1Winner ? "text-primary" : "text-muted-foreground"
+              )}>
+                {fighter1.name}
+              </span>
+              <span className="text-xs text-muted-foreground font-medium">
+                {f1Factors.totalScore} vs {f2Factors.totalScore}
+              </span>
+              <span className={cn(
+                "text-sm font-semibold",
+                !isF1Winner ? "text-primary" : "text-muted-foreground"
+              )}>
+                {fighter2.name}
+              </span>
+            </div>
+            <div className="h-3 rounded-full bg-muted/40 overflow-hidden flex">
+              <div 
+                className={cn(
+                  "h-full transition-all",
+                  isF1Winner ? "bg-primary" : "bg-muted-foreground"
+                )}
+                style={{ 
+                  width: `${Math.round((f1Factors.totalScore / (f1Factors.totalScore + f2Factors.totalScore)) * 100)}%` 
+                }}
+              />
+              <div 
+                className={cn(
+                  "h-full transition-all",
+                  !isF1Winner ? "bg-primary" : "bg-muted-foreground"
+                )}
+                style={{ 
+                  width: `${Math.round((f2Factors.totalScore / (f1Factors.totalScore + f2Factors.totalScore)) * 100)}%` 
+                }}
+              />
+            </div>
+            {isCloseFight && hasRealData && (
+              <p className="text-xs text-warning mt-2 text-center">
+                ⚠️ Combate muy parejo - Alta incertidumbre
+              </p>
+            )}
+          </div>
+
+          {/* Comparativa lado a lado */}
           <div className="flex flex-col xl:flex-row gap-4 mb-4">
             <FighterAuditPanel
               fighter={fighter1}
@@ -339,7 +431,12 @@ export function CIEAnalysisPanel({
             <div className="grid gap-3 md:grid-cols-2 mb-2">
               <div>
                 <p className="text-xs text-muted-foreground">Ganador proyectado</p>
-                <p className="text-lg font-bold text-primary">{predictedWinner}</p>
+                <p className={cn(
+                  "text-lg font-bold",
+                  hasRealData ? "text-primary" : "text-warning"
+                )}>
+                  {predictedWinner}
+                </p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Finalización probable</p>
@@ -350,7 +447,7 @@ export function CIEAnalysisPanel({
             <div>
               <p className="text-xs text-muted-foreground mb-2">Razonamiento (auditable)</p>
               <ul className="space-y-1">
-                {(reasoning.length ? reasoning : ['Sin razonamiento disponible']).map((r, i) => (
+                {(reasoning.length ? reasoning : ['Sin razonamiento disponible - datos insuficientes']).map((r, i) => (
                   <li key={i} className="text-sm text-foreground flex items-start gap-2">
                     <span className="text-primary">•</span>
                     <span>{r}</span>
@@ -361,7 +458,7 @@ export function CIEAnalysisPanel({
           </div>
 
           <p className="text-[10px] text-muted-foreground/70 mt-3 text-center">
-            CIE (sin cuotas, sin EV, sin mercado) · v1.0
+            CIE v2.0 · Análisis puro sin cuotas, sin EV, sin mercado
           </p>
         </div>
       )}
