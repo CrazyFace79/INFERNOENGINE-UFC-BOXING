@@ -1,1 +1,4 @@
 project_id = "mqyxkbkmdsqrwdemnfhs"
+
+[functions.test-apis]
+verify_jwt = false
