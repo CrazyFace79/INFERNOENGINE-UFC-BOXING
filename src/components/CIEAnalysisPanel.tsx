@@ -43,27 +43,25 @@ interface CIEAnalysisPanelProps {
 }
 
 const factorLabels = {
-  momentum: { label: 'Momentum', icon: TrendingUp, desc: 'Racha reciente' },
-  victoryMethod: { label: 'Método Victoria', icon: Target, desc: '% KO/SUB/DEC' },
-  lossMethod: { label: 'Forma Derrota', icon: AlertTriangle, desc: 'Cómo pierde' },
-  durability: { label: 'Durabilidad', icon: Shield, desc: 'Resistencia al daño' },
-  styleMatchup: { label: 'Matchup Estilo', icon: Flame, desc: 'Ventaja táctica' },
-  ageWear: { label: 'Edad/Desgaste', icon: TrendingDown, desc: 'Factor físico' },
+  momentum: { label: 'Momentum', icon: TrendingUp },
+  victoryMethod: { label: 'Victoria', icon: Target },
+  lossMethod: { label: 'Derrota', icon: AlertTriangle },
+  durability: { label: 'Durabilidad', icon: Shield },
+  styleMatchup: { label: 'Matchup', icon: Flame },
+  ageWear: { label: 'Desgaste', icon: TrendingDown },
 };
 
-function FactorBar({ value, maxValue = 20, color }: { value: number; maxValue?: number; color: string }) {
+function MiniBar({ value, maxValue = 20 }: { value: number; maxValue?: number }) {
   const percentage = Math.min((value / maxValue) * 100, 100);
+  const color = value >= 15 ? 'bg-success' : value >= 10 ? 'bg-warning' : 'bg-muted-foreground/50';
   return (
-    <div className="h-2 bg-muted rounded-full overflow-hidden">
-      <div 
-        className={cn("h-full rounded-full transition-all", color)}
-        style={{ width: `${percentage}%` }}
-      />
+    <div className="h-1 w-full bg-muted/50 rounded-full overflow-hidden">
+      <div className={cn("h-full rounded-full", color)} style={{ width: `${percentage}%` }} />
     </div>
   );
 }
 
-function FighterFactorsPanel({ 
+function CompactFighterCard({ 
   fighter, 
   factors, 
   strengths, 
@@ -78,112 +76,81 @@ function FighterFactorsPanel({
 }) {
   const koRate = fighter.wins_total ? Math.round((fighter.wins_ko || 0) / fighter.wins_total * 100) : 0;
   const subRate = fighter.wins_total ? Math.round((fighter.wins_sub || 0) / fighter.wins_total * 100) : 0;
-  const decRate = fighter.wins_total ? Math.round((fighter.wins_dec || 0) / fighter.wins_total * 100) : 0;
 
   return (
     <div className={cn(
-      "flex-1 p-4 rounded-lg border",
-      isWinner ? "bg-primary/5 border-primary/30" : "bg-muted/30 border-border"
+      "flex-1 p-3 rounded-lg",
+      isWinner ? "bg-primary/5 ring-1 ring-primary/30" : "bg-muted/20"
     )}>
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold",
-          isWinner ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-        )}>
-          {fighter.name.charAt(0)}
-        </div>
-        <div>
-          <h4 className="font-semibold">{fighter.name}</h4>
-          <p className="text-xs text-muted-foreground">{fighter.record || 'Record desconocido'}</p>
-        </div>
-        {isWinner && (
-          <span className="ml-auto px-2 py-0.5 text-xs font-medium bg-primary/20 text-primary rounded">
-            PROYECCIÓN CIE
+      {/* Name + Score */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className={cn(
+            "text-sm font-semibold truncate max-w-[140px]",
+            isWinner && "text-primary"
+          )}>
+            {fighter.name}
           </span>
+          {isWinner && (
+            <span className="px-1.5 py-0.5 text-[10px] font-medium bg-primary/20 text-primary rounded">
+              CIE
+            </span>
+          )}
+        </div>
+        <span className={cn(
+          "text-lg font-bold tabular-nums",
+          isWinner ? "text-primary" : "text-muted-foreground"
+        )}>
+          {factors.totalScore}
+        </span>
+      </div>
+
+      {/* Victory Method Mini */}
+      <div className="flex gap-3 text-[10px] mb-3">
+        <div className="text-center">
+          <span className="font-bold text-destructive">{koRate}%</span>
+          <span className="text-muted-foreground ml-0.5">KO</span>
+        </div>
+        <div className="text-center">
+          <span className="font-bold text-blue-400">{subRate}%</span>
+          <span className="text-muted-foreground ml-0.5">SUB</span>
+        </div>
+        {fighter.streak !== undefined && fighter.streak !== 0 && (
+          <div className="text-center">
+            <span className={cn("font-bold", fighter.streak > 0 ? "text-success" : "text-destructive")}>
+              {fighter.streak > 0 ? `W${fighter.streak}` : `L${Math.abs(fighter.streak)}`}
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Victory Method Breakdown */}
-      <div className="mb-4 p-3 bg-background/50 rounded-lg">
-        <p className="text-xs font-medium text-muted-foreground mb-2">MÉTODO DE VICTORIA</p>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div>
-            <div className="text-lg font-bold text-destructive">{koRate}%</div>
-            <div className="text-xs text-muted-foreground">KO/TKO</div>
-          </div>
-          <div>
-            <div className="text-lg font-bold text-blue-500">{subRate}%</div>
-            <div className="text-xs text-muted-foreground">SUB</div>
-          </div>
-          <div>
-            <div className="text-lg font-bold text-muted-foreground">{decRate}%</div>
-            <div className="text-xs text-muted-foreground">DEC</div>
-          </div>
-        </div>
-      </div>
-
-      {/* CIE Factors */}
-      <div className="space-y-3 mb-4">
-        <p className="text-xs font-medium text-muted-foreground">FACTORES CIE</p>
-        {Object.entries(factorLabels).map(([key, { label, icon: Icon, desc }]) => {
+      {/* Factor Bars */}
+      <div className="space-y-1.5">
+        {Object.entries(factorLabels).map(([key, { label }]) => {
           const value = factors[key as keyof typeof factorLabels];
           return (
-            <div key={key} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-1.5">
-                  <Icon className="w-3 h-3 text-muted-foreground" />
-                  <span>{label}</span>
-                </div>
-                <span className="font-mono font-medium">{value}/20</span>
+            <div key={key} className="flex items-center gap-2">
+              <span className="text-[10px] text-muted-foreground w-16 truncate">{label}</span>
+              <div className="flex-1">
+                <MiniBar value={value} />
               </div>
-              <FactorBar 
-                value={value} 
-                color={value >= 15 ? 'bg-success' : value >= 10 ? 'bg-warning' : 'bg-destructive'} 
-              />
+              <span className="text-[10px] font-mono text-muted-foreground w-4 text-right">{value}</span>
             </div>
           );
         })}
       </div>
 
-      {/* Total Score */}
-      <div className="flex items-center justify-between p-2 bg-muted/50 rounded mb-4">
-        <span className="text-sm font-medium">SCORE TOTAL</span>
-        <span className={cn(
-          "text-xl font-bold",
-          isWinner ? "text-primary" : "text-muted-foreground"
-        )}>
-          {factors.totalScore}/120
-        </span>
-      </div>
-
-      {/* Strengths */}
-      <div className="mb-3">
-        <p className="text-xs font-medium text-success mb-2 flex items-center gap-1">
-          <CheckCircle2 className="w-3 h-3" /> FORTALEZAS
-        </p>
-        <ul className="space-y-1">
-          {strengths.map((s, i) => (
-            <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
-              <span className="text-success">+</span> {s}
-            </li>
+      {/* Strengths/Weaknesses compact */}
+      {(strengths.length > 0 || weaknesses.length > 0) && (
+        <div className="mt-3 pt-2 border-t border-border/50 space-y-1">
+          {strengths.slice(0, 2).map((s, i) => (
+            <p key={i} className="text-[10px] text-success/80 truncate">+ {s}</p>
           ))}
-        </ul>
-      </div>
-
-      {/* Weaknesses */}
-      <div>
-        <p className="text-xs font-medium text-destructive mb-2 flex items-center gap-1">
-          <AlertTriangle className="w-3 h-3" /> DEBILIDADES
-        </p>
-        <ul className="space-y-1">
-          {weaknesses.map((w, i) => (
-            <li key={i} className="text-xs text-muted-foreground flex items-start gap-1">
-              <span className="text-destructive">−</span> {w}
-            </li>
+          {weaknesses.slice(0, 1).map((w, i) => (
+            <p key={i} className="text-[10px] text-destructive/80 truncate">− {w}</p>
           ))}
-        </ul>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -207,60 +174,56 @@ export function CIEAnalysisPanel({
   const isF1Winner = predictedWinner === fighter1.name;
 
   const confidenceColors = {
-    HIGH: 'bg-success text-success-foreground',
-    MEDIUM: 'bg-warning text-warning-foreground', 
-    LOW: 'bg-destructive/20 text-destructive',
+    HIGH: 'text-success',
+    MEDIUM: 'text-warning', 
+    LOW: 'text-muted-foreground',
   };
 
-  const confidenceLabels = {
-    HIGH: '🟢 REAL DATA',
-    MEDIUM: '🟡 PARTIAL DATA',
-    LOW: '🔴 INSUFFICIENT DATA',
+  const confidenceDots = {
+    HIGH: '●●●',
+    MEDIUM: '●●○',
+    LOW: '●○○',
   };
 
   return (
-    <div className={cn("border border-border rounded-lg overflow-hidden", className)}>
-      {/* Header - Always visible, clickable */}
+    <div className={cn("rounded-lg overflow-hidden bg-muted/10", className)}>
+      {/* Compact Header - Always visible */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between p-4 bg-muted/30 hover:bg-muted/50 transition-colors text-left"
+        className="w-full flex items-center justify-between px-3 py-2 hover:bg-muted/20 transition-colors text-left"
       >
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Brain className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm">🧠 VER ANÁLISIS DE COMBATE (CIE)</h3>
-            <p className="text-xs text-muted-foreground">
-              Comparativa completa · Factor por factor · Auditable
-            </p>
-          </div>
+        <div className="flex items-center gap-2">
+          <Brain className="w-4 h-4 text-primary" />
+          <span className="text-sm font-medium">Análisis CIE</span>
+          <span className={cn("text-[10px] font-mono", confidenceColors[dataConfidence])}>
+            {confidenceDots[dataConfidence]}
+          </span>
         </div>
-        <div className="flex items-center gap-3">
-          <span className={cn("px-2 py-1 rounded text-xs font-medium", confidenceColors[dataConfidence])}>
-            {confidenceLabels[dataConfidence]}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {predictedWinner} · {likelyFinish}
           </span>
           {isExpanded ? (
-            <ChevronUp className="w-5 h-5 text-muted-foreground" />
+            <ChevronUp className="w-4 h-4 text-muted-foreground" />
           ) : (
-            <ChevronDown className="w-5 h-5 text-muted-foreground" />
+            <ChevronDown className="w-4 h-4 text-muted-foreground" />
           )}
         </div>
       </button>
 
       {/* Expanded Content */}
       {isExpanded && (
-        <div className="p-4 border-t border-border bg-background">
-          {/* Side by Side Comparison */}
-          <div className="flex gap-4 mb-6">
-            <FighterFactorsPanel
+        <div className="px-3 pb-3 pt-1">
+          {/* Side by Side - Compact */}
+          <div className="flex gap-3 mb-3">
+            <CompactFighterCard
               fighter={fighter1}
               factors={f1Factors}
               strengths={f1Strengths}
               weaknesses={f1Weaknesses}
               isWinner={isF1Winner}
             />
-            <FighterFactorsPanel
+            <CompactFighterCard
               fighter={fighter2}
               factors={f2Factors}
               strengths={f2Strengths}
@@ -269,37 +232,22 @@ export function CIEAnalysisPanel({
             />
           </div>
 
-          {/* CIE Conclusion */}
-          <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
-            <h4 className="font-semibold mb-2 flex items-center gap-2">
-              <Target className="w-4 h-4 text-primary" />
-              CONCLUSIÓN DEL CIE
-            </h4>
-            <div className="grid grid-cols-2 gap-4 mb-3">
-              <div>
-                <p className="text-xs text-muted-foreground">GANADOR PROYECTADO</p>
-                <p className="text-lg font-bold text-primary">{predictedWinner}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">FINALIZACIÓN PROBABLE</p>
-                <p className="text-lg font-bold">{likelyFinish}</p>
-              </div>
+          {/* Conclusion - Minimal */}
+          <div className="p-2 rounded bg-primary/5 border border-primary/10">
+            <div className="flex items-center gap-2 mb-1">
+              <Target className="w-3 h-3 text-primary" />
+              <span className="text-xs font-medium text-primary">{predictedWinner}</span>
+              <span className="text-xs text-muted-foreground">vía {likelyFinish}</span>
             </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">RAZONAMIENTO</p>
-              <ul className="space-y-1">
-                {reasoning.map((r, i) => (
-                  <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                    <span className="text-primary">•</span> {r}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {reasoning.length > 0 && (
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {reasoning.slice(0, 2).join(' · ')}
+              </p>
+            )}
           </div>
 
-          {/* Disclaimer */}
-          <p className="text-xs text-muted-foreground mt-4 text-center">
-            Análisis puro basado en datos históricos · Sin considerar mercado ni cuotas · CIE v1.0
+          <p className="text-[10px] text-muted-foreground/60 mt-2 text-center">
+            Análisis sin mercado · CIE v1.0
           </p>
         </div>
       )}

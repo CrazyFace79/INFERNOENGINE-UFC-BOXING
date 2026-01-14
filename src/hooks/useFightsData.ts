@@ -241,3 +241,35 @@ export function useSyncData() {
 
   return { syncEvents, generateCombatReads, generateMarketEvaluations, fullSync };
 }
+
+export function useSyncBoxingData() {
+  const syncEvents = async () => {
+    const { data, error } = await supabase.functions.invoke('sync-boxing-events');
+    if (error) throw error;
+    return data;
+  };
+
+  const generateCombatReads = async () => {
+    const { data, error } = await supabase.functions.invoke('generate-combat-reads', {
+      body: { sport: 'boxing' }
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  const generateMarketEvaluations = async () => {
+    const { data, error } = await supabase.functions.invoke('generate-market-evaluations', {
+      body: { sport: 'boxing' }
+    });
+    if (error) throw error;
+    return data;
+  };
+
+  const fullSync = async () => {
+    await syncEvents();
+    await generateCombatReads();
+    await generateMarketEvaluations();
+  };
+
+  return { syncEvents, generateCombatReads, generateMarketEvaluations, fullSync };
+}
