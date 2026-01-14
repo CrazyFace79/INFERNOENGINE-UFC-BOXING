@@ -2,3 +2,12 @@ project_id = "mqyxkbkmdsqrwdemnfhs"
 
 [functions.test-apis]
 verify_jwt = false
+
+[functions.sync-mma-events]
+verify_jwt = false
+
+[functions.generate-combat-reads]
+verify_jwt = false
+
+[functions.generate-market-evaluations]
+verify_jwt = false
