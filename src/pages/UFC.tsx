@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Swords, Brain, DollarSign, Flame, RefreshCw, Database } from 'lucide-react';
 import { CIEAnalysisPanel } from '@/components/CIEAnalysisPanel';
 import { MarketEnginePanel } from '@/components/MarketEnginePanel';
+import { FightsControls, type FightFiltersState } from '@/components/FightsControls';
 import { useFightsData, useSyncData } from '@/hooks/useFightsData';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,85 @@ export function UFCPage({ adminMode }: UFCPageProps) {
   const killShots = marketPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
   const valuePlays = marketPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
   const hasMarketPicks = marketPicks.length > 0;
+
+  const [filters, setFilters] = useState<FightFiltersState>({
+    weightClass: 'ALL',
+    pick: 'ALL',
+    from: '',
+    to: '',
+  });
+  const [activeFightId, setActiveFightId] = useState<string | null>(null);
+
+  const weightOptions = useMemo(() => {
+    const set = new Set<string>();
+    (fights || []).forEach(f => {
+      if (f.weight_class) set.add(f.weight_class);
+    });
+    return Array.from(set).sort();
+  }, [fights]);
+
+  const filteredFights = useMemo(() => {
+    const fromTs = filters.from ? new Date(filters.from).getTime() : null;
+    const toTs = filters.to ? new Date(filters.to).getTime() + 24 * 60 * 60 * 1000 - 1 : null;
+
+    return (fights || []).filter(f => {
+      // Weight
+      if (filters.weightClass !== 'ALL') {
+        if ((f.weight_class || '') !== filters.weightClass) return false;
+      }
+
+      // Date
+      const eventDate = f.event?.event_date ? new Date(f.event.event_date).getTime() : null;
+      if (fromTs !== null && eventDate !== null && eventDate < fromTs) return false;
+      if (toTs !== null && eventDate !== null && eventDate > toTs) return false;
+
+      // Pick
+      const me = f.market_evaluation;
+      if (filters.pick === 'KILL_SHOT' && me?.pick_type !== 'KILL_SHOT') return false;
+      if (filters.pick === 'VALUE_PLAY' && me?.pick_type !== 'VALUE_PLAY') return false;
+      if (filters.pick === 'BETTABLE' && !me?.bet_allowed) return false;
+      if (filters.pick === 'NO_MARKET' && me?.block_reason !== 'NO_MARKET') return false;
+
+      return true;
+    });
+  }, [fights, filters]);
+
+  useEffect(() => {
+    if (!filteredFights.length) {
+      setActiveFightId(null);
+      return;
+    }
+    if (!activeFightId || !filteredFights.some(f => f.id === activeFightId)) {
+      setActiveFightId(filteredFights[0].id);
+    }
+  }, [filteredFights, activeFightId]);
+
+  const activeIndex = useMemo(() => {
+    if (!activeFightId) return 0;
+    const idx = filteredFights.findIndex(f => f.id === activeFightId);
+    return idx >= 0 ? idx : 0;
+  }, [filteredFights, activeFightId]);
+
+  const scrollToFight = (id: string) => {
+    const el = document.getElementById(`fight-${id}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const goPrev = () => {
+    if (!filteredFights.length) return;
+    if (activeIndex <= 0) return;
+    const id = filteredFights[activeIndex - 1].id;
+    setActiveFightId(id);
+    scrollToFight(id);
+  };
+
+  const goNext = () => {
+    if (!filteredFights.length) return;
+    if (activeIndex >= filteredFights.length - 1) return;
+    const id = filteredFights[activeIndex + 1].id;
+    setActiveFightId(id);
+    scrollToFight(id);
+  };
 
   return (
     <div className="min-h-screen pb-12">
@@ -104,80 +184,107 @@ export function UFCPage({ adminMode }: UFCPageProps) {
             </Button>
           </div>
         ) : (
-          <div className="space-y-8">
-            {fights.map((fight) => (
-              <div key={fight.id} className="border border-border rounded-lg overflow-hidden bg-card">
-                {/* Fight Header */}
-                <div className="p-4 bg-muted/30 border-b border-border">
-                  <p className="text-xs text-muted-foreground mb-1">{fight.event?.name}</p>
-                  <h3 className="text-xl font-bold">
-                    {fight.fighter1_name} <span className="text-muted-foreground">vs</span> {fight.fighter2_name}
-                  </h3>
-                  {fight.weight_class && (
-                    <p className="text-sm text-muted-foreground">{fight.weight_class}</p>
-                  )}
-                </div>
+          <div className="space-y-4">
+            <FightsControls
+              filters={filters}
+              onFiltersChange={setFilters}
+              weightOptions={weightOptions}
+              totalCount={fights?.length || 0}
+              filteredCount={filteredFights.length}
+              navIndex={activeIndex}
+              navTotal={filteredFights.length}
+              onPrev={goPrev}
+              onNext={goNext}
+            />
 
-                <div className="p-4 space-y-4">
-                  {/* CIE Analysis - Always visible, expandable */}
-                  {fight.combat_read && fight.fighter1 && fight.fighter2 ? (
-                    <CIEAnalysisPanel
-                      fighter1={fight.fighter1}
-                      fighter2={fight.fighter2}
-                      f1Factors={{
-                        momentum: fight.combat_read.f1_momentum,
-                        victoryMethod: fight.combat_read.f1_victory_method,
-                        lossMethod: fight.combat_read.f1_loss_method,
-                        durability: fight.combat_read.f1_durability,
-                        styleMatchup: fight.combat_read.f1_style_matchup,
-                        ageWear: fight.combat_read.f1_age_wear,
-                        totalScore: fight.combat_read.f1_total_score,
-                      }}
-                      f2Factors={{
-                        momentum: fight.combat_read.f2_momentum,
-                        victoryMethod: fight.combat_read.f2_victory_method,
-                        lossMethod: fight.combat_read.f2_loss_method,
-                        durability: fight.combat_read.f2_durability,
-                        styleMatchup: fight.combat_read.f2_style_matchup,
-                        ageWear: fight.combat_read.f2_age_wear,
-                        totalScore: fight.combat_read.f2_total_score,
-                      }}
-                      f1Strengths={fight.combat_read.f1_strengths}
-                      f1Weaknesses={fight.combat_read.f1_weaknesses}
-                      f2Strengths={fight.combat_read.f2_strengths}
-                      f2Weaknesses={fight.combat_read.f2_weaknesses}
-                      predictedWinner={fight.combat_read.predicted_winner_name}
-                      likelyFinish={fight.combat_read.likely_finish}
-                      reasoning={fight.combat_read.reasoning}
-                      dataConfidence={fight.combat_read.data_confidence as 'HIGH' | 'MEDIUM' | 'LOW'}
-                    />
-                  ) : (
-                    <div className="p-4 bg-muted/20 rounded-lg text-center">
-                      <Brain className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">Análisis CIE pendiente</p>
+            <div className="space-y-8">
+              {filteredFights.map((fight) => {
+                const isActive = fight.id === activeFightId;
+                const showMarket =
+                  !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
+
+                return (
+                  <div
+                    key={fight.id}
+                    id={`fight-${fight.id}`}
+                    className={cn(
+                      "border border-border rounded-lg overflow-hidden bg-card",
+                      isActive && "ring-1 ring-primary/30"
+                    )}
+                  >
+                    {/* Fight Header */}
+                    <div className="p-4 bg-muted/30 border-b border-border">
+                      <p className="text-xs text-muted-foreground mb-1">{fight.event?.name}</p>
+                      <h3 className="text-xl font-bold">
+                        {fight.fighter1_name} <span className="text-muted-foreground">vs</span> {fight.fighter2_name}
+                      </h3>
+                      {fight.weight_class && (
+                        <p className="text-sm text-muted-foreground">{fight.weight_class}</p>
+                      )}
                     </div>
-                  )}
 
-                  {/* Market Engine - Separate section */}
-                  {fight.market_evaluation && (
-                    <MarketEnginePanel
-                      pickType={fight.market_evaluation.pick_type as any}
-                      betAllowed={fight.market_evaluation.bet_allowed}
-                      blockReason={fight.market_evaluation.block_reason || undefined}
-                      ourProbability={fight.market_evaluation.our_probability || undefined}
-                      impliedProbability={fight.market_evaluation.implied_probability || undefined}
-                      bestOdds={fight.market_evaluation.best_odds || undefined}
-                      bookmaker={fight.market_evaluation.bookmaker || undefined}
-                      ev={fight.market_evaluation.ev || undefined}
-                      kelly={fight.market_evaluation.kelly || undefined}
-                      edge={fight.market_evaluation.edge || undefined}
-                      bookmakerCount={fight.market_evaluation.bookmaker_count}
-                      pinnacleIncluded={fight.market_evaluation.pinnacle_included}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
+                    <div className="p-4 space-y-4">
+                      {/* CIE Analysis - Always visible, expandible & auditable */}
+                      {fight.combat_read && fight.fighter1 && fight.fighter2 ? (
+                        <CIEAnalysisPanel
+                          fighter1={fight.fighter1}
+                          fighter2={fight.fighter2}
+                          f1Factors={{
+                            momentum: fight.combat_read.f1_momentum,
+                            victoryMethod: fight.combat_read.f1_victory_method,
+                            lossMethod: fight.combat_read.f1_loss_method,
+                            durability: fight.combat_read.f1_durability,
+                            styleMatchup: fight.combat_read.f1_style_matchup,
+                            ageWear: fight.combat_read.f1_age_wear,
+                            totalScore: fight.combat_read.f1_total_score,
+                          }}
+                          f2Factors={{
+                            momentum: fight.combat_read.f2_momentum,
+                            victoryMethod: fight.combat_read.f2_victory_method,
+                            lossMethod: fight.combat_read.f2_loss_method,
+                            durability: fight.combat_read.f2_durability,
+                            styleMatchup: fight.combat_read.f2_style_matchup,
+                            ageWear: fight.combat_read.f2_age_wear,
+                            totalScore: fight.combat_read.f2_total_score,
+                          }}
+                          f1Strengths={fight.combat_read.f1_strengths}
+                          f1Weaknesses={fight.combat_read.f1_weaknesses}
+                          f2Strengths={fight.combat_read.f2_strengths}
+                          f2Weaknesses={fight.combat_read.f2_weaknesses}
+                          predictedWinner={fight.combat_read.predicted_winner_name}
+                          likelyFinish={fight.combat_read.likely_finish}
+                          reasoning={fight.combat_read.reasoning}
+                          dataConfidence={fight.combat_read.data_confidence as 'HIGH' | 'MEDIUM' | 'LOW'}
+                        />
+                      ) : (
+                        <div className="p-4 bg-muted/20 rounded-lg text-center">
+                          <Brain className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-sm text-muted-foreground">Análisis CIE pendiente</p>
+                        </div>
+                      )}
+
+                      {/* Market Engine - Sección separada (solo si hay mercado) */}
+                      {showMarket && fight.market_evaluation && (
+                        <MarketEnginePanel
+                          pickType={fight.market_evaluation.pick_type as any}
+                          betAllowed={fight.market_evaluation.bet_allowed}
+                          blockReason={fight.market_evaluation.block_reason || undefined}
+                          ourProbability={fight.market_evaluation.our_probability || undefined}
+                          impliedProbability={fight.market_evaluation.implied_probability || undefined}
+                          bestOdds={fight.market_evaluation.best_odds || undefined}
+                          bookmaker={fight.market_evaluation.bookmaker || undefined}
+                          ev={fight.market_evaluation.ev || undefined}
+                          kelly={fight.market_evaluation.kelly || undefined}
+                          edge={fight.market_evaluation.edge || undefined}
+                          bookmakerCount={fight.market_evaluation.bookmaker_count}
+                          pinnacleIncluded={fight.market_evaluation.pinnacle_included}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
