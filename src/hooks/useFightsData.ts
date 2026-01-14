@@ -19,6 +19,7 @@ export interface FightWithAnalysis {
     name: string;
     record: string | null;
     age: number | null;
+    stance: string | null;
     wins_total: number;
     wins_ko: number;
     wins_sub: number;
@@ -35,6 +36,7 @@ export interface FightWithAnalysis {
     name: string;
     record: string | null;
     age: number | null;
+    stance: string | null;
     wins_total: number;
     wins_ko: number;
     wins_sub: number;
@@ -120,6 +122,7 @@ export function useFightsData(sport: 'ufc' | 'boxing') {
             name,
             record,
             age,
+            stance,
             wins_total,
             wins_ko,
             wins_sub,
@@ -136,6 +139,7 @@ export function useFightsData(sport: 'ufc' | 'boxing') {
             name,
             record,
             age,
+            stance,
             wins_total,
             wins_ko,
             wins_sub,
