@@ -6,6 +6,9 @@ verify_jwt = false
 [functions.sync-mma-events]
 verify_jwt = false
 
+[functions.sync-boxing-events]
+verify_jwt = false
+
 [functions.generate-combat-reads]
 verify_jwt = false
 
