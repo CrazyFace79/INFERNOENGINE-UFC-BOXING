@@ -1,5 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
+/**
+ * COMBAT INTELLIGENCE ENGINE v3.0
+ * 
+ * Técnicas avanzadas de predicción MMA:
+ * 1. Elo Rating System adaptado a MMA
+ * 2. Recent Form Weighting (rachas)
+ * 3. Activity Factor (ring rust)
+ * 4. Finish Rate Differential
+ * 5. Experience Advantage
+ * 6. Stylistic DNA Matching
+ * 7. Prime Window Analysis
+ */
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -20,81 +32,268 @@ interface Fighter {
   streak: number;
   age: number | null;
   data_confidence: string;
+  last_synced_at?: string;
 }
 
-function calcFactors(f: Fighter, opp: Fighter) {
-  const w = f.wins_total || 0, l = f.losses_total || 0;
-  const streak = f.streak || 0;
+// ============= ELO RATING SYSTEM =============
+const BASE_ELO = 1500;
+
+function calculateEloRating(f: Fighter): number {
+  const w = f.wins_total || 0;
+  const l = f.losses_total || 0;
+  const total = w + l;
+  if (total === 0) return BASE_ELO;
   
-  const momentum = streak >= 5 ? 20 : streak >= 3 ? 15 : streak >= 1 ? 10 : streak === 0 ? 5 : 0;
+  const winRate = w / total;
+  const finishBonus = w > 0 ? ((f.wins_ko + f.wins_sub) / w) * 100 : 0;
+  const finishPenalty = l > 0 ? ((f.losses_ko + f.losses_sub) / l) * 50 : 0;
+  const streakImpact = (f.streak || 0) * 15;
   
-  const finishRate = w > 0 ? ((f.wins_ko || 0) + (f.wins_sub || 0)) / w : 0;
-  const victoryMethod = finishRate >= 0.7 ? 20 : finishRate >= 0.5 ? 15 : finishRate >= 0.3 ? 10 : 5;
+  let elo = BASE_ELO;
+  elo += (winRate - 0.5) * 400;
+  elo += finishBonus;
+  elo -= finishPenalty;
+  elo += streakImpact;
   
-  const koLossRate = l > 0 ? (f.losses_ko || 0) / l : 0;
-  const lossMethod = l === 0 ? 20 : koLossRate >= 0.5 ? 0 : koLossRate >= 0.3 ? 10 : 15;
+  if (total >= 20) elo += 50;
+  else if (total >= 10) elo += 25;
   
-  const totalFights = w + l;
-  const finishedRate = totalFights > 0 ? ((f.losses_ko || 0) + (f.losses_sub || 0)) / totalFights : 0;
-  const durability = finishedRate === 0 ? 20 : finishedRate <= 0.1 ? 15 : finishedRate <= 0.25 ? 10 : 5;
-  
-  const fKoRate = w > 0 ? (f.wins_ko || 0) / w : 0;
-  const fSubRate = w > 0 ? (f.wins_sub || 0) / w : 0;
-  const oppL = opp.losses_total || 1;
-  const oKoVuln = (opp.losses_ko || 0) / oppL;
-  const oSubVuln = (opp.losses_sub || 0) / oppL;
-  let styleMatchup = 10;
-  if (fKoRate >= 0.4 && oKoVuln >= 0.3) styleMatchup += 5;
-  if (fSubRate >= 0.3 && oSubVuln >= 0.3) styleMatchup += 5;
-  styleMatchup = Math.min(styleMatchup, 20);
-  
-  const age = f.age || 30;
-  let ageWear = 15;
-  if (age >= 40) ageWear -= 8;
-  else if (age >= 38) ageWear -= 5;
-  else if (age >= 35) ageWear -= 2;
-  if (totalFights >= 40) ageWear -= 4;
-  ageWear = Math.max(Math.min(ageWear, 20), 0);
-  
-  return { momentum, victoryMethod, lossMethod, durability, styleMatchup, ageWear };
+  return Math.round(Math.max(1000, Math.min(2200, elo)));
 }
 
-function getStrengths(f: Fighter): string[] {
-  const s: string[] = [], w = Math.max(f.wins_total || 1, 1);
-  if (f.streak >= 5) s.push(`🔥 Racha: ${f.streak}W`);
-  else if (f.streak >= 3) s.push(`${f.streak} victorias seguidas`);
-  if ((f.wins_ko || 0) / w >= 0.5) s.push(`💪 Poder KO (${Math.round((f.wins_ko || 0) / w * 100)}%)`);
-  if ((f.wins_sub || 0) / w >= 0.4) s.push(`🥋 Sumisiones (${Math.round((f.wins_sub || 0) / w * 100)}%)`);
-  if (f.losses_ko === 0 && f.losses_total >= 2) s.push(`🛡️ Nunca KO'd`);
-  if (f.losses_total === 0 && f.wins_total >= 3) s.push(`⭐ Invicto`);
-  return s.length ? s : ['Sin datos'];
+function eloWinProbability(eloA: number, eloB: number): number {
+  return 1 / (1 + Math.pow(10, (eloB - eloA) / 400));
 }
 
-function getWeaknesses(f: Fighter): string[] {
-  const w: string[] = [], l = f.losses_total || 0;
-  if (f.streak <= -2) w.push(`📉 ${Math.abs(f.streak)} derrotas seguidas`);
-  if (l > 0 && (f.losses_ko || 0) / l >= 0.5) w.push(`⚠️ Mentón frágil`);
-  if ((f.age || 0) >= 37) w.push(`⏳ Edad: ${f.age}`);
-  return w.length ? w : ['Sin debilidades claras'];
+// ============= ADVANCED FACTORS =============
+
+function calcRecentForm(streak: number): number {
+  if (streak >= 5) return 95;
+  if (streak >= 4) return 88;
+  if (streak >= 3) return 80;
+  if (streak >= 2) return 72;
+  if (streak >= 1) return 65;
+  if (streak === 0) return 50;
+  if (streak >= -1) return 40;
+  if (streak >= -2) return 30;
+  if (streak >= -3) return 20;
+  return 10;
+}
+
+function calcActivityScore(lastSync: string | undefined): number {
+  if (!lastSync) return 70;
+  const last = new Date(lastSync);
+  const now = new Date();
+  const monthsInactive = (now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24 * 30);
+  
+  if (monthsInactive <= 4) return 100;
+  if (monthsInactive <= 8) return 90;
+  if (monthsInactive <= 12) return 75;
+  if (monthsInactive <= 18) return 60;
+  if (monthsInactive <= 24) return 45;
+  return 30;
+}
+
+function calcFinishingThreat(f: Fighter): number {
+  const w = f.wins_total || 0;
+  if (w === 0) return 50;
+  
+  const finishRate = (f.wins_ko + f.wins_sub) / w;
+  const koRate = f.wins_ko / w;
+  const subRate = f.wins_sub / w;
+  
+  let score = finishRate * 80;
+  if (koRate >= 0.5) score += 15;
+  else if (koRate >= 0.3) score += 8;
+  if (subRate >= 0.4) score += 12;
+  else if (subRate >= 0.25) score += 6;
+  
+  return Math.min(100, Math.round(score));
+}
+
+function calcDurability(f: Fighter): number {
+  const total = f.wins_total + f.losses_total;
+  if (total === 0) return 70;
+  
+  if (f.losses_ko === 0 && f.losses_sub === 0) {
+    return f.losses_total === 0 ? 100 : 95;
+  }
+  
+  const finishedRate = (f.losses_ko + f.losses_sub) / total;
+  const koRate = f.losses_ko / total;
+  
+  return Math.max(20, Math.min(100, Math.round(100 - (finishedRate * 60) - (koRate * 30))));
+}
+
+function calcExperienceEdge(f1: Fighter, f2: Fighter): number {
+  const f1Fights = f1.wins_total + f1.losses_total;
+  const f2Fights = f2.wins_total + f2.losses_total;
+  let edge = Math.max(-50, Math.min(50, (f1Fights - f2Fights) * 3));
+  if (f1Fights >= 25 && f2Fights >= 25) edge *= 0.5;
+  return Math.round(edge);
+}
+
+function calcPrimeWindow(age: number | null): number {
+  if (!age) return 70;
+  if (age >= 27 && age <= 32) return 100;
+  if (age >= 25 && age <= 34) return 90;
+  if (age >= 23 && age <= 36) return 75;
+  if (age >= 21 && age <= 38) return 60;
+  if (age < 21) return 50;
+  return 40;
+}
+
+function calcStyleAdvantage(f: Fighter, opp: Fighter): number {
+  const w = f.wins_total || 0;
+  const oppL = opp.losses_total || 0;
+  if (w === 0 || oppL === 0) return 50;
+  
+  const koRate = f.wins_ko / w;
+  const subRate = f.wins_sub / w;
+  const oppKOVuln = opp.losses_ko / oppL;
+  const oppSubVuln = opp.losses_sub / oppL;
+  
+  let advantage = 50;
+  if (koRate >= 0.4 && oppKOVuln >= 0.4) advantage += 25;
+  else if (koRate >= 0.3 && oppKOVuln >= 0.3) advantage += 15;
+  if (subRate >= 0.35 && oppSubVuln >= 0.35) advantage += 20;
+  else if (subRate >= 0.25 && oppSubVuln >= 0.25) advantage += 10;
+  
+  const oppFinishRate = (opp.wins_ko + opp.wins_sub) / Math.max(1, opp.wins_total);
+  if (oppFinishRate >= 0.6) advantage -= 10;
+  
+  return Math.max(20, Math.min(80, Math.round(advantage)));
+}
+
+// ============= PREDICTION ENGINE =============
+
+interface Factors {
+  elo: number;
+  form: number;
+  activity: number;
+  finishing: number;
+  durability: number;
+  experience: number;
+  style: number;
+  prime: number;
+  total: number;
+}
+
+function calcAllFactors(f: Fighter, opp: Fighter): Factors {
+  const elo = calculateEloRating(f);
+  const form = calcRecentForm(f.streak || 0);
+  const activity = calcActivityScore(f.last_synced_at);
+  const finishing = calcFinishingThreat(f);
+  const durability = calcDurability(f);
+  const experience = calcExperienceEdge(f, opp);
+  const style = calcStyleAdvantage(f, opp);
+  const prime = calcPrimeWindow(f.age);
+  
+  // Weighted total (normalized to 0-120 like original CIE)
+  const total = 
+    ((elo - 1200) * 0.25) +     // 0-40 pts from Elo
+    (form * 0.20) +              // 0-20 pts from form
+    (finishing * 0.15) +         // 0-15 pts from finishing
+    (durability * 0.10) +        // 0-10 pts from durability
+    (Math.max(0, experience + 50) * 0.10) + // 0-10 pts from exp
+    (style * 0.10) +             // 0-10 pts from style
+    (prime * 0.05) +             // 0-5 pts from prime
+    (activity * 0.05);           // 0-5 pts from activity
+  
+  return { elo, form, activity, finishing, durability, experience, style, prime, total };
 }
 
 function predictFinish(winner: Fighter, loser: Fighter): string {
-  const wW = Math.max(winner.wins_total || 1, 1), lL = Math.max(loser.losses_total || 1, 1);
-  const koRate = (winner.wins_ko || 0) / wW, subRate = (winner.wins_sub || 0) / wW;
-  const koVuln = (loser.losses_ko || 0) / lL;
-  if (koRate >= 0.5 && koVuln >= 0.3) return 'KO/TKO';
-  if (subRate >= 0.4) return 'Sumisión';
-  if ((winner.wins_dec || 0) / wW >= 0.5) return 'Decisión';
-  return 'Decisión o finalización';
+  const w = winner.wins_total || 0;
+  const l = loser.losses_total || 0;
+  if (w === 0) return 'Método incierto';
+  
+  const koRate = winner.wins_ko / w;
+  const subRate = winner.wins_sub / w;
+  const oppKOVuln = l > 0 ? loser.losses_ko / l : 0;
+  const oppSubVuln = l > 0 ? loser.losses_sub / l : 0;
+  
+  if (koRate >= 0.45 && oppKOVuln >= 0.35) return 'KO/TKO probable (R1-R2)';
+  if (koRate >= 0.35 && oppKOVuln >= 0.25) return 'KO/TKO probable (R1-R3)';
+  if (subRate >= 0.4 && oppSubVuln >= 0.35) return 'Sumisión probable (R1-R2)';
+  if (subRate >= 0.3 && oppSubVuln >= 0.25) return 'Sumisión probable (R1-R3)';
+  if ((winner.wins_dec / w) >= 0.5) return 'Decisión probable';
+  if (koRate + subRate >= 0.5) return 'Finalización probable (R1-R3)';
+  return 'Decisión o finalización tardía';
 }
 
-function getReasoning(winner: Fighter, loser: Fighter, diff: number): string[] {
+function getStrengths(f: Fighter, factors: Factors): string[] {
+  const s: string[] = [];
+  const w = Math.max(1, f.wins_total);
+  
+  if (factors.elo >= 1700) s.push(`⭐ Elite Elo (${factors.elo})`);
+  else if (factors.elo >= 1600) s.push(`📈 Elo alto (${factors.elo})`);
+  
+  if (f.streak >= 5) s.push(`🔥 Racha: ${f.streak}W consecutivas`);
+  else if (f.streak >= 3) s.push(`✓ ${f.streak} victorias seguidas`);
+  
+  if (factors.finishing >= 75) s.push(`💥 Finisher peligroso (${factors.finishing}%)`);
+  if ((f.wins_ko / w) >= 0.5) s.push(`🥊 Poder KO (${Math.round(f.wins_ko / w * 100)}%)`);
+  if ((f.wins_sub / w) >= 0.4) s.push(`🥋 Sumisiones (${Math.round(f.wins_sub / w * 100)}%)`);
+  
+  if (factors.durability >= 90) s.push(`🛡️ Excelente durabilidad`);
+  if (f.losses_ko === 0 && f.losses_total >= 3) s.push(`🧱 Nunca KO'd`);
+  if (f.losses_total === 0 && f.wins_total >= 5) s.push(`🏆 Invicto`);
+  
+  if (factors.prime >= 95) s.push(`⏰ En su prime (${f.age} años)`);
+  if (factors.experience >= 25) s.push(`🎓 Ventaja experiencia`);
+  
+  return s.length ? s : ['Análisis pendiente'];
+}
+
+function getWeaknesses(f: Fighter, factors: Factors): string[] {
+  const w: string[] = [];
+  const l = f.losses_total || 0;
+  
+  if (f.streak <= -2) w.push(`📉 Racha negativa: ${Math.abs(f.streak)}L`);
+  if (factors.durability <= 50) w.push(`⚠️ Barbilla vulnerable`);
+  if (l > 0 && (f.losses_ko / l) >= 0.5) w.push(`🥊 KO'd frecuentemente`);
+  if (l > 0 && (f.losses_sub / l) >= 0.5) w.push(`🥋 Vulnerable a sumisiones`);
+  
+  if (factors.prime <= 50) w.push(`⏳ Fuera de prime (${f.age} años)`);
+  if (factors.activity <= 50) w.push(`🕐 Ring rust probable`);
+  if (factors.elo <= 1350) w.push(`📉 Rating bajo (${factors.elo})`);
+  if (factors.experience <= -20) w.push(`📚 Poca experiencia`);
+  
+  return w.length ? w : ['Sin debilidades claras'];
+}
+
+function getReasoning(
+  winner: Fighter,
+  loser: Fighter,
+  wFactors: Factors,
+  lFactors: Factors,
+  probability: number
+): string[] {
   const r: string[] = [];
-  if (winner.streak >= 3) r.push(`${winner.name} en racha de ${winner.streak} victorias`);
-  if ((winner.wins_ko || 0) > (loser.wins_ko || 0) + 3) r.push(`Mayor poder de KO`);
-  if (diff < 10) r.push(`⚠️ Combate muy parejo`);
-  if (diff >= 20) r.push(`Favoritismo claro por métricas`);
-  return r.length ? r : ['Análisis basado en estadísticas disponibles'];
+  
+  const eloDiff = wFactors.elo - lFactors.elo;
+  if (eloDiff >= 150) r.push(`📊 Rating Elo superior: ${wFactors.elo} vs ${lFactors.elo} (+${eloDiff})`);
+  else if (eloDiff >= 75) r.push(`📈 Ventaja Elo: +${eloDiff} puntos`);
+  
+  if (wFactors.form - lFactors.form >= 30) {
+    r.push(`🔥 Forma reciente: ${winner.name} (${winner.streak}W) vs ${loser.name} (${loser.streak >= 0 ? loser.streak + 'W' : Math.abs(loser.streak) + 'L'})`);
+  }
+  
+  if (wFactors.finishing >= 70 && lFactors.durability <= 60) {
+    r.push(`💥 Matchup favorable: finisher vs barbilla frágil`);
+  }
+  
+  if (wFactors.style >= 65) r.push(`🎯 Ventaja estilística clara`);
+  if (wFactors.prime - lFactors.prime >= 25) r.push(`⏰ Ventaja de edad/prime`);
+  if (wFactors.experience >= 25) r.push(`🎓 Mayor experiencia en alto nivel`);
+  
+  // Add probability insight
+  if (probability >= 0.70) r.push(`📈 Predicción alta confianza (${Math.round(probability * 100)}%)`);
+  else if (probability >= 0.55) r.push(`📊 Predicción moderada (${Math.round(probability * 100)}%)`);
+  else r.push(`⚠️ Pelea cerrada - cuidado (${Math.round(probability * 100)}%)`);
+  
+  return r.length ? r : ['Análisis estadístico general'];
 }
 
 Deno.serve(async (req) => {
@@ -106,6 +305,7 @@ Deno.serve(async (req) => {
     let sport = 'ufc';
     try { const b = await req.json(); if (b?.sport) sport = b.sport; } catch {}
 
+    // Clear old reads
     await supabase.from('combat_reads').delete().not('id', 'is', null);
 
     const { data: fights } = await supabase
@@ -120,44 +320,103 @@ Deno.serve(async (req) => {
       return ev?.sport === sport;
     });
 
+    console.log(`[CIE v3.0] Processing ${filtered.length} ${sport} fights`);
+
     let gen = 0;
     for (const fight of filtered) {
       const f1 = (Array.isArray(fight.fighter1) ? fight.fighter1[0] : fight.fighter1) as Fighter;
       const f2 = (Array.isArray(fight.fighter2) ? fight.fighter2[0] : fight.fighter2) as Fighter;
       if (!f1 || !f2) continue;
 
-      const f1F = calcFactors(f1, f2), f2F = calcFactors(f2, f1);
-      const f1T = Object.values(f1F).reduce((a, b) => a + b, 0);
-      const f2T = Object.values(f2F).reduce((a, b) => a + b, 0);
-      const winner = f1T >= f2T ? f1 : f2, loser = f1T >= f2T ? f2 : f1;
-      const diff = Math.abs(f1T - f2T);
-      const score = 50 + (diff / 120) * 50;
-      const dq = (f1.data_confidence === 'HIGH' && f2.data_confidence === 'HIGH') ? 1 : 0.5;
-      const conf = Math.min(diff * 3, 100) * dq;
+      // Calculate advanced factors
+      const f1Factors = calcAllFactors(f1, f2);
+      const f2Factors = calcAllFactors(f2, f1);
+      
+      // Calculate win probability using Elo
+      const f1WinProb = eloWinProbability(f1Factors.elo, f2Factors.elo);
+      
+      // Adjust by composite difference
+      const compositeDiff = f1Factors.total - f2Factors.total;
+      const adjustment = compositeDiff * 0.003;
+      const adjustedProb = Math.max(0.15, Math.min(0.85, f1WinProb + adjustment));
+      
+      // Determine winner
+      const f1Wins = adjustedProb >= 0.5;
+      const winner = f1Wins ? f1 : f2;
+      const loser = f1Wins ? f2 : f1;
+      const wFactors = f1Wins ? f1Factors : f2Factors;
+      const lFactors = f1Wins ? f2Factors : f1Factors;
+      const winProb = f1Wins ? adjustedProb : 1 - adjustedProb;
+      
+      // Combat score (0-120 scale for backwards compat)
+      const score = 50 + (wFactors.total - lFactors.total) / 2;
+      const normalizedScore = Math.min(120, Math.max(40, score));
+      
+      // Confidence based on probability
+      let conf = 50;
+      if (winProb >= 0.72) conf = 90;
+      else if (winProb >= 0.62) conf = 75;
+      else if (winProb >= 0.55) conf = 60;
+      else if (winProb >= 0.52) conf = 55;
+      
+      // Data confidence
       const dc = f1.data_confidence === 'HIGH' && f2.data_confidence === 'HIGH' ? 'HIGH' : 
                  f1.data_confidence === 'HIGH' || f2.data_confidence === 'HIGH' ? 'MEDIUM' : 'LOW';
+      
+      // Adjust confidence by data quality
+      if (dc === 'LOW') conf *= 0.6;
+      else if (dc === 'MEDIUM') conf *= 0.8;
 
       const { error } = await supabase.from('combat_reads').insert({
-        fight_id: fight.id, fighter1_id: f1.id, fighter2_id: f2.id,
-        predicted_winner_id: winner.id, predicted_winner_name: winner.name,
-        combat_score: Math.round(score * 100) / 100, confidence: Math.round(conf * 100) / 100,
+        fight_id: fight.id, 
+        fighter1_id: f1.id, 
+        fighter2_id: f2.id,
+        predicted_winner_id: winner.id, 
+        predicted_winner_name: winner.name,
+        combat_score: Math.round(normalizedScore * 100) / 100, 
+        confidence: Math.round(conf * 100) / 100,
         likely_finish: predictFinish(winner, loser),
-        f1_momentum: f1F.momentum, f1_victory_method: f1F.victoryMethod, f1_loss_method: f1F.lossMethod,
-        f1_durability: f1F.durability, f1_style_matchup: f1F.styleMatchup, f1_age_wear: f1F.ageWear, f1_total_score: f1T,
-        f2_momentum: f2F.momentum, f2_victory_method: f2F.victoryMethod, f2_loss_method: f2F.lossMethod,
-        f2_durability: f2F.durability, f2_style_matchup: f2F.styleMatchup, f2_age_wear: f2F.ageWear, f2_total_score: f2T,
-        reasoning: getReasoning(winner, loser, diff),
-        f1_strengths: getStrengths(f1), f1_weaknesses: getWeaknesses(f1),
-        f2_strengths: getStrengths(f2), f2_weaknesses: getWeaknesses(f2),
-        algorithm_version: 'CIE_v2.0', data_confidence: dc,
+        // Map to legacy fields using form score as momentum proxy
+        f1_momentum: f1Factors.form / 5,          // 0-20 scale
+        f1_victory_method: f1Factors.finishing / 5, // 0-20 scale  
+        f1_loss_method: (100 - f1Factors.durability) / 5, // inverted
+        f1_durability: f1Factors.durability / 5,
+        f1_style_matchup: f1Factors.style / 5,
+        f1_age_wear: f1Factors.prime / 5,
+        f1_total_score: f1Factors.total,
+        f2_momentum: f2Factors.form / 5,
+        f2_victory_method: f2Factors.finishing / 5,
+        f2_loss_method: (100 - f2Factors.durability) / 5,
+        f2_durability: f2Factors.durability / 5,
+        f2_style_matchup: f2Factors.style / 5,
+        f2_age_wear: f2Factors.prime / 5,
+        f2_total_score: f2Factors.total,
+        reasoning: getReasoning(winner, loser, wFactors, lFactors, winProb),
+        f1_strengths: getStrengths(f1, f1Factors), 
+        f1_weaknesses: getWeaknesses(f1, f1Factors),
+        f2_strengths: getStrengths(f2, f2Factors), 
+        f2_weaknesses: getWeaknesses(f2, f2Factors),
+        algorithm_version: 'CIE_v3.0_ELO', 
+        data_confidence: dc,
       });
-      if (!error) gen++;
+      
+      if (!error) {
+        gen++;
+        console.log(`[CIE] ${winner.name} (Elo ${wFactors.elo}) vs ${loser.name} (Elo ${lFactors.elo}) → ${Math.round(winProb * 100)}% prob`);
+      } else {
+        console.error(`[CIE] Error inserting:`, error);
+      }
     }
 
-    return new Response(JSON.stringify({ success: true, generated: gen, total: filtered.length }), 
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ 
+      success: true, 
+      generated: gen, 
+      total: filtered.length,
+      version: 'CIE_v3.0_ELO'
+    }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   } catch (e: unknown) {
+    console.error('[CIE] Fatal error:', e);
     return new Response(JSON.stringify({ success: false, error: e instanceof Error ? e.message : 'Error' }), 
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 });
   }
