@@ -171,7 +171,51 @@ serve(async (req) => {
       }
     }
 
-    // If no APIs configured
+    // 4. Check API-Sports (MMA)
+    const apiSportsKey = Deno.env.get('API_SPORTS_KEY');
+    if (apiSportsKey) {
+      try {
+        const apisportsRes = await fetch(
+          'https://v1.mma.api-sports.io/status',
+          {
+            headers: {
+              'x-apisports-key': apiSportsKey,
+            },
+          }
+        );
+
+        const data = await apisportsRes.json();
+        const account = data.response?.account || {};
+        const requests = account.requests || {};
+        
+        const used = requests.current || 0;
+        const limit = requests.limit_day || 100;
+        const remaining = limit - used;
+        const percentUsed = limit > 0 ? (used / limit) * 100 : 0;
+
+        apis.push({
+          name: 'API-Sports MMA',
+          used,
+          limit,
+          remaining,
+          percentUsed,
+          resetDate: 'Diario',
+          status: getStatus(percentUsed),
+        });
+
+        console.log(`API-Sports: ${remaining} remaining of ${limit}`);
+      } catch (err) {
+        console.error('Error checking API-Sports:', err);
+        apis.push({
+          name: 'API-Sports MMA',
+          used: 0,
+          limit: 0,
+          remaining: 0,
+          percentUsed: 0,
+          status: 'unknown',
+        });
+      }
+    }
     if (apis.length === 0) {
       apis.push({
         name: 'Sin APIs configuradas',
