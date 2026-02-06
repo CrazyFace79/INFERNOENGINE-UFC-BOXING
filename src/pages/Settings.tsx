@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Shield, TrendingUp, Zap, Save, RefreshCw, DollarSign, Percent, BarChart3 } from 'lucide-react';
+import { Shield, TrendingUp, Zap, Save, RefreshCw, DollarSign, Percent, BarChart3, Key } from 'lucide-react';
+import { ApiCreditsMonitor } from '@/components/ApiCreditsMonitor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -211,6 +212,15 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* API Credits Monitor */}
+      <section className="mb-8">
+        <h2 className="font-display text-2xl mb-4 flex items-center gap-2">
+          <Key className="w-5 h-5 text-primary" />
+          CRÉDITOS API
+        </h2>
+        <ApiCreditsMonitor />
       </section>
 
       {/* Actions */}
