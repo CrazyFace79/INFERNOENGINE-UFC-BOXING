@@ -1,9 +1,25 @@
 import { useState, useEffect } from 'react';
-import { AlertTriangle, CheckCircle, Zap, RefreshCw, TrendingDown } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Zap, RefreshCw, TrendingDown, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+
+// Links to recharge each API
+const API_RECHARGE_LINKS: Record<string, { url: string; label: string }> = {
+  'The Odds API': { 
+    url: 'https://the-odds-api.com/account/', 
+    label: 'Recargar en The Odds API' 
+  },
+  'RapidAPI MMA Stats': { 
+    url: 'https://rapidapi.com/developer/billing/subscriptions-and-usage', 
+    label: 'Ver plan en RapidAPI' 
+  },
+  'Balldontlie MMA': { 
+    url: 'https://docs.balldontlie.io/#pricing', 
+    label: 'Ver planes Balldontlie' 
+  },
+};
 
 interface ApiStatus {
   name: string;
@@ -210,6 +226,24 @@ export function ApiCreditsMonitor({ className }: ApiCreditsMonitorProps) {
                   <p className="text-xs text-muted-foreground mt-2">
                     Reset: {api.resetDate}
                   </p>
+                )}
+
+                {/* Recharge Link - Show when warning or critical */}
+                {(api.status === 'warning' || api.status === 'critical') && API_RECHARGE_LINKS[api.name] && (
+                  <a
+                    href={API_RECHARGE_LINKS[api.name].url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(
+                      'mt-3 flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                      api.status === 'critical' 
+                        ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' 
+                        : 'bg-warning text-warning-foreground hover:bg-warning/90'
+                    )}
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    {API_RECHARGE_LINKS[api.name].label}
+                  </a>
                 )}
               </div>
             );
