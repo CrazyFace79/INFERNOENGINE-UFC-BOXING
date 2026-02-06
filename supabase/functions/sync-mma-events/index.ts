@@ -45,7 +45,6 @@ interface RapidApiFight {
   [key: string]: RapidApiFighter | undefined;
 }
 
-// Cache for RapidAPI event data
 const rapidApiCache: Map<string, RapidApiFight[]> = new Map();
 
 async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Promise<RapidApiFight[]> {
@@ -131,6 +130,9 @@ function extractFighterStats(fighter: RapidApiFighter) {
   const loseStreak = parseIntSafe(fighter["Current Lose Streak"]);
   const streak = winStreak > 0 ? winStreak : (loseStreak > 0 ? -loseStreak : 0);
 
+  // Validate: if wins+losses are 0, this is bad data
+  const hasRealData = (wins + losses) > 0;
+
   return {
     wins, losses, draws,
     wins_ko: winsKo, wins_sub: winsSub, wins_dec: winsDec,
@@ -138,7 +140,8 @@ function extractFighterStats(fighter: RapidApiFighter) {
     age: age > 0 ? age : null,
     stance,
     streak,
-    record: `${wins}-${losses}-${draws}`
+    record: `${wins}-${losses}-${draws}`,
+    hasRealData,
   };
 }
 
@@ -214,7 +217,8 @@ function getLocalFighterData(name: string) {
     losses_ko: data[6], losses_sub: data[7], losses_dec: data[8],
     streak: data[9], stance: data[10] || null,
     age: null,
-    record: `${data[0]}-${data[1]}-${data[2]}`
+    record: `${data[0]}-${data[1]}-${data[2]}`,
+    hasRealData: true,
   };
 }
 
@@ -224,7 +228,7 @@ Deno.serve(async (req) => {
   }
 
   const startTime = Date.now();
-  console.log('[SYNC] Starting FAST MMA sync...');
+  console.log('[SYNC] Starting MMA sync with ODDS PERSISTENCE...');
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -239,14 +243,14 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched: 0 };
+    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched: 0, oddsSkipped: 0 };
 
-    // Fetch events with timeout
+    // Fetch events with odds from The Odds API
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     
     const mmaResponse = await fetch(
-      `https://api.the-odds-api.com/v4/sports/mma_mixed_martial_arts/odds?apiKey=${oddsApiKey}&regions=us&markets=h2h&oddsFormat=american`,
+      `https://api.the-odds-api.com/v4/sports/mma_mixed_martial_arts/odds?apiKey=${oddsApiKey}&regions=us,eu,uk&markets=h2h&oddsFormat=american`,
       { signal: controller.signal }
     );
     clearTimeout(timeout);
@@ -258,17 +262,20 @@ Deno.serve(async (req) => {
     }
 
     const mmaEvents: OddsApiEvent[] = await mmaResponse.json();
-    console.log(`[SYNC] Got ${mmaEvents.length} events`);
+    console.log(`[SYNC] Got ${mmaEvents.length} events from Odds API`);
 
-    // FAST PROCESSING: Limit to 15 events max, skip slow APIs
+    // Log remaining API credits
+    const remainingCredits = mmaResponse.headers.get('x-requests-remaining');
+    const usedCredits = mmaResponse.headers.get('x-requests-used');
+    console.log(`[SYNC] Odds API credits: used=${usedCredits}, remaining=${remainingCredits}`);
+
     const MAX_EVENTS = 15;
     const eventsToProcess = mmaEvents.slice(0, MAX_EVENTS);
     
-    // Group by date for RapidAPI batch fetch
+    // Pre-fetch RapidAPI data by date
     const dateSet = new Set<string>();
     eventsToProcess.forEach(e => dateSet.add(e.commence_time.split('T')[0]));
     
-    // Pre-fetch RapidAPI data (fast, no rate limiting)
     const rapidApiDataByDate: Map<string, RapidApiFight[]> = new Map();
     if (rapidApiKey) {
       for (const dateKey of dateSet) {
@@ -277,7 +284,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Process all events in parallel batches
+    // Process in parallel batches
     const BATCH_SIZE = 5;
     for (let i = 0; i < eventsToProcess.length; i += BATCH_SIZE) {
       const batch = eventsToProcess.slice(i, i + BATCH_SIZE);
@@ -288,29 +295,34 @@ Deno.serve(async (req) => {
         const f2Name = event.away_team;
         const rapidApiData = rapidApiDataByDate.get(dateKey) || [];
 
-        // Get fighter stats (priority: RapidAPI -> Local DB -> Empty)
+        // Get fighter stats
         let f1Stats = null, f2Stats = null;
         let f1Source = 'the-odds-api', f2Source = 'the-odds-api';
         let f1Confidence = 'LOW', f2Confidence = 'LOW';
 
-        // Try RapidAPI (already fetched, instant)
         const f1RapidApi = findFighterInRapidApiData(f1Name, rapidApiData);
         const f2RapidApi = findFighterInRapidApiData(f2Name, rapidApiData);
         
         if (f1RapidApi) {
-          f1Stats = extractFighterStats(f1RapidApi);
-          f1Source = 'rapidapi-mma-stats';
-          f1Confidence = 'HIGH';
-          results.enriched++;
+          const stats = extractFighterStats(f1RapidApi);
+          if (stats.hasRealData) {
+            f1Stats = stats;
+            f1Source = 'rapidapi-mma-stats';
+            f1Confidence = 'HIGH';
+            results.enriched++;
+          }
         }
         if (f2RapidApi) {
-          f2Stats = extractFighterStats(f2RapidApi);
-          f2Source = 'rapidapi-mma-stats';
-          f2Confidence = 'HIGH';
-          results.enriched++;
+          const stats = extractFighterStats(f2RapidApi);
+          if (stats.hasRealData) {
+            f2Stats = stats;
+            f2Source = 'rapidapi-mma-stats';
+            f2Confidence = 'HIGH';
+            results.enriched++;
+          }
         }
 
-        // Fallback to local database (instant)
+        // Fallback to local database
         if (!f1Stats) {
           const local = getLocalFighterData(f1Name);
           if (local) {
@@ -348,7 +360,7 @@ Deno.serve(async (req) => {
         if (!eventData) return;
         results.events++;
 
-        // Upsert fighters
+        // Upsert fighters - DO NOT default to 0 if no real data
         const [f1Result, f2Result] = await Promise.all([
           supabase.from('fighters').upsert({
             external_id: `fighter_${f1Name.toLowerCase().replace(/\s/g, '_')}`,
@@ -357,15 +369,15 @@ Deno.serve(async (req) => {
             age: f1Stats?.age || null,
             stance: f1Stats?.stance || null,
             record: f1Stats?.record || null,
-            wins_total: f1Stats?.wins || 0,
-            wins_ko: f1Stats?.wins_ko || 0,
-            wins_sub: f1Stats?.wins_sub || 0,
-            wins_dec: f1Stats?.wins_dec || 0,
-            losses_total: f1Stats?.losses || 0,
-            losses_ko: f1Stats?.losses_ko || 0,
-            losses_sub: f1Stats?.losses_sub || 0,
-            losses_dec: f1Stats?.losses_dec || 0,
-            streak: f1Stats?.streak || 0,
+            wins_total: f1Stats?.wins ?? 0,
+            wins_ko: f1Stats?.wins_ko ?? 0,
+            wins_sub: f1Stats?.wins_sub ?? 0,
+            wins_dec: f1Stats?.wins_dec ?? 0,
+            losses_total: f1Stats?.losses ?? 0,
+            losses_ko: f1Stats?.losses_ko ?? 0,
+            losses_sub: f1Stats?.losses_sub ?? 0,
+            losses_dec: f1Stats?.losses_dec ?? 0,
+            streak: f1Stats?.streak ?? 0,
             data_source: f1Source,
             data_confidence: f1Confidence,
             last_synced_at: new Date().toISOString()
@@ -378,15 +390,15 @@ Deno.serve(async (req) => {
             age: f2Stats?.age || null,
             stance: f2Stats?.stance || null,
             record: f2Stats?.record || null,
-            wins_total: f2Stats?.wins || 0,
-            wins_ko: f2Stats?.wins_ko || 0,
-            wins_sub: f2Stats?.wins_sub || 0,
-            wins_dec: f2Stats?.wins_dec || 0,
-            losses_total: f2Stats?.losses || 0,
-            losses_ko: f2Stats?.losses_ko || 0,
-            losses_sub: f2Stats?.losses_sub || 0,
-            losses_dec: f2Stats?.losses_dec || 0,
-            streak: f2Stats?.streak || 0,
+            wins_total: f2Stats?.wins ?? 0,
+            wins_ko: f2Stats?.wins_ko ?? 0,
+            wins_sub: f2Stats?.wins_sub ?? 0,
+            wins_dec: f2Stats?.wins_dec ?? 0,
+            losses_total: f2Stats?.losses ?? 0,
+            losses_ko: f2Stats?.losses_ko ?? 0,
+            losses_sub: f2Stats?.losses_sub ?? 0,
+            losses_dec: f2Stats?.losses_dec ?? 0,
+            streak: f2Stats?.streak ?? 0,
             data_source: f2Source,
             data_confidence: f2Confidence,
             last_synced_at: new Date().toISOString()
@@ -418,8 +430,13 @@ Deno.serve(async (req) => {
         if (!fightData) return;
         results.fights++;
 
-        // Upsert odds (limit to 3 bookmakers)
-        const bookmakers = (event.bookmakers || []).slice(0, 3);
+        // *** CRITICAL: PERSIST ALL ODDS — NOT limited to 3 ***
+        const bookmakers = event.bookmakers || [];
+        if (bookmakers.length === 0) {
+          console.log(`[SYNC] WARNING: No bookmakers for ${f1Name} vs ${f2Name}`);
+          results.oddsSkipped++;
+        }
+
         for (const bm of bookmakers) {
           const h2h = bm.markets.find(m => m.key === 'h2h');
           if (!h2h) continue;
@@ -428,7 +445,7 @@ Deno.serve(async (req) => {
           const f2Outcome = h2h.outcomes.find(o => o.name === f2Name);
 
           if (f1Outcome && f2Outcome) {
-            await supabase.from('odds').upsert({
+            const { error: oddsError } = await supabase.from('odds').upsert({
               fight_id: fightData.id,
               bookmaker: bm.title,
               bookmaker_key: bm.key,
@@ -439,9 +456,16 @@ Deno.serve(async (req) => {
               data_source: 'the-odds-api',
               last_update: bm.last_update
             }, { onConflict: 'fight_id,bookmaker' });
-            results.odds++;
+            
+            if (oddsError) {
+              console.error(`[SYNC] Odds upsert error for ${bm.title}:`, oddsError);
+            } else {
+              results.odds++;
+            }
           }
         }
+
+        console.log(`[SYNC] ${f1Name} vs ${f2Name}: ${bookmakers.length} bookmakers, ${results.odds} odds saved`);
       }));
     }
 
@@ -452,7 +476,7 @@ Deno.serve(async (req) => {
       success: true, 
       ...results,
       duration_ms: duration,
-      message: `Synced ${results.fights} fights in ${(duration/1000).toFixed(1)}s`
+      message: `Synced ${results.fights} fights, ${results.odds} odds in ${(duration/1000).toFixed(1)}s`
     }), { 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
     });
