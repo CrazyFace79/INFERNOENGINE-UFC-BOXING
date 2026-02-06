@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -15,7 +14,8 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => {
-  const [adminMode, setAdminMode] = useState(true);
+  // Admin mode disabled — no fake auth states
+  const adminMode = false;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -24,7 +24,7 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <div className="min-h-screen flex flex-col">
-            <Header adminMode={adminMode} onAdminModeChange={setAdminMode} />
+            <Header adminMode={adminMode} />
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<Index />} />

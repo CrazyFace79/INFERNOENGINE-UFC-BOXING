@@ -1,9 +1,9 @@
-import { AlertTriangle, CheckCircle, Eye, XCircle, Shield, TrendingDown } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, TrendingDown, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { DecisionState, MarketTrap } from '@/engines/infernoDecisionEngine';
 
 interface InfernoDecisionProps {
-  decision: DecisionState;
+  decision: DecisionState | string; // Accept legacy values too
   reason: string;
   reasons?: string[];
   discardedReasons?: string[];
@@ -11,6 +11,12 @@ interface InfernoDecisionProps {
   fighterName?: string;
   className?: string;
   compact?: boolean;
+}
+
+// Map any legacy decision states to the binary system
+function normalizeDecision(decision: string): 'APOSTAR' | 'NO_APOSTAR' {
+  if (decision === 'APOSTAR') return 'APOSTAR';
+  return 'NO_APOSTAR'; // OBSERVAR, NO_TOCAR, anything else → NO_APOSTAR
 }
 
 const decisionConfig = {
@@ -22,17 +28,9 @@ const decisionConfig = {
     iconClass: 'text-success',
     emoji: '🟢',
   },
-  OBSERVAR: {
-    icon: Eye,
-    label: 'OBSERVAR',
-    bgClass: 'bg-warning/20 border-warning/50',
-    textClass: 'text-warning',
-    iconClass: 'text-warning',
-    emoji: '🟡',
-  },
-  NO_TOCAR: {
+  NO_APOSTAR: {
     icon: XCircle,
-    label: 'NO TOCAR',
+    label: 'NO APOSTAR',
     bgClass: 'bg-destructive/20 border-destructive/50',
     textClass: 'text-destructive',
     iconClass: 'text-destructive',
@@ -48,7 +46,7 @@ const trapTypeLabels: Record<string, { icon: typeof AlertTriangle; label: string
 };
 
 export function InfernoDecision({
-  decision,
+  decision: rawDecision,
   reason,
   reasons = [],
   discardedReasons = [],
@@ -57,6 +55,7 @@ export function InfernoDecision({
   className,
   compact = false,
 }: InfernoDecisionProps) {
+  const decision = normalizeDecision(rawDecision);
   const config = decisionConfig[decision];
   const Icon = config.icon;
 
@@ -89,7 +88,7 @@ export function InfernoDecision({
           </div>
           <div>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-              DECISIÓN INFERNO
+              DECISIÓN DEL SISTEMA
             </p>
             <p className={cn('font-display text-2xl tracking-wide', config.textClass)}>
               {config.emoji} {config.label}
@@ -126,8 +125,8 @@ export function InfernoDecision({
         </div>
       )}
 
-      {/* Additional Reasons */}
-      {reasons.length > 0 && (
+      {/* Additional Reasons (APOSTAR only) */}
+      {reasons.length > 0 && decision === 'APOSTAR' && (
         <div className="px-4 py-3 border-t border-border/50">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">
             Factores positivos
@@ -143,8 +142,8 @@ export function InfernoDecision({
         </div>
       )}
 
-      {/* Discarded Reasons */}
-      {discardedReasons.length > 0 && decision !== 'APOSTAR' && (
+      {/* Discarded Reasons (NO_APOSTAR only) */}
+      {discardedReasons.length > 0 && decision === 'NO_APOSTAR' && (
         <div className="px-4 py-3 border-t border-border/50 bg-muted/10">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">
             Por qué no apostar
@@ -160,8 +159,8 @@ export function InfernoDecision({
         </div>
       )}
 
-      {/* Authority Footer */}
-      {decision === 'NO_TOCAR' && (
+      {/* Authority Footer for NO_APOSTAR */}
+      {decision === 'NO_APOSTAR' && (
         <div className="px-4 py-2 border-t border-border/50 bg-muted/20">
           <p className="text-[10px] text-muted-foreground text-center italic">
             Alta probabilidad ≠ buena apuesta

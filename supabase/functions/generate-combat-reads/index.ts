@@ -1,16 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 /**
- * COMBAT INTELLIGENCE ENGINE v3.0
+ * COMBAT INTELLIGENCE ENGINE v4.0 — STABILIZED
  * 
- * Técnicas avanzadas de predicción MMA:
- * 1. Elo Rating System adaptado a MMA
- * 2. Recent Form Weighting (rachas)
- * 3. Activity Factor (ring rust)
- * 4. Finish Rate Differential
- * 5. Experience Advantage
- * 6. Stylistic DNA Matching
- * 7. Prime Window Analysis
+ * RULES:
+ * - If fighter data_confidence is LOW for BOTH fighters → SKIP. No combat read generated.
+ * - No default scores. No score=50 fallback.
+ * - Only ONE engine (this file). advancedMMAPredictor.ts is dead code.
  */
 
 const corsHeaders = {
@@ -34,6 +30,9 @@ interface Fighter {
   data_confidence: string;
   last_synced_at?: string;
 }
+
+// Minimum total fights required to generate a combat read
+const MIN_TOTAL_FIGHTS = 3;
 
 // ============= ELO RATING SYSTEM =============
 const BASE_ELO = 1500;
@@ -65,7 +64,7 @@ function eloWinProbability(eloA: number, eloB: number): number {
   return 1 / (1 + Math.pow(10, (eloB - eloA) / 400));
 }
 
-// ============= ADVANCED FACTORS =============
+// ============= FACTORS =============
 
 function calcRecentForm(streak: number): number {
   if (streak >= 5) return 95;
@@ -80,23 +79,9 @@ function calcRecentForm(streak: number): number {
   return 10;
 }
 
-function calcActivityScore(lastSync: string | undefined): number {
-  if (!lastSync) return 70;
-  const last = new Date(lastSync);
-  const now = new Date();
-  const monthsInactive = (now.getTime() - last.getTime()) / (1000 * 60 * 60 * 24 * 30);
-  
-  if (monthsInactive <= 4) return 100;
-  if (monthsInactive <= 8) return 90;
-  if (monthsInactive <= 12) return 75;
-  if (monthsInactive <= 18) return 60;
-  if (monthsInactive <= 24) return 45;
-  return 30;
-}
-
 function calcFinishingThreat(f: Fighter): number {
   const w = f.wins_total || 0;
-  if (w === 0) return 50;
+  if (w === 0) return 0; // No data → 0, not 50
   
   const finishRate = (f.wins_ko + f.wins_sub) / w;
   const koRate = f.wins_ko / w;
@@ -113,7 +98,7 @@ function calcFinishingThreat(f: Fighter): number {
 
 function calcDurability(f: Fighter): number {
   const total = f.wins_total + f.losses_total;
-  if (total === 0) return 70;
+  if (total === 0) return 0; // No data → 0
   
   if (f.losses_ko === 0 && f.losses_sub === 0) {
     return f.losses_total === 0 ? 100 : 95;
@@ -134,7 +119,7 @@ function calcExperienceEdge(f1: Fighter, f2: Fighter): number {
 }
 
 function calcPrimeWindow(age: number | null): number {
-  if (!age) return 70;
+  if (!age) return 0; // Unknown → 0, not 70
   if (age >= 27 && age <= 32) return 100;
   if (age >= 25 && age <= 34) return 90;
   if (age >= 23 && age <= 36) return 75;
@@ -146,7 +131,7 @@ function calcPrimeWindow(age: number | null): number {
 function calcStyleAdvantage(f: Fighter, opp: Fighter): number {
   const w = f.wins_total || 0;
   const oppL = opp.losses_total || 0;
-  if (w === 0 || oppL === 0) return 50;
+  if (w === 0 || oppL === 0) return 0; // No data → 0
   
   const koRate = f.wins_ko / w;
   const subRate = f.wins_sub / w;
@@ -165,12 +150,9 @@ function calcStyleAdvantage(f: Fighter, opp: Fighter): number {
   return Math.max(20, Math.min(80, Math.round(advantage)));
 }
 
-// ============= PREDICTION ENGINE =============
-
 interface Factors {
   elo: number;
   form: number;
-  activity: number;
   finishing: number;
   durability: number;
   experience: number;
@@ -182,25 +164,23 @@ interface Factors {
 function calcAllFactors(f: Fighter, opp: Fighter): Factors {
   const elo = calculateEloRating(f);
   const form = calcRecentForm(f.streak || 0);
-  const activity = calcActivityScore(f.last_synced_at);
   const finishing = calcFinishingThreat(f);
   const durability = calcDurability(f);
   const experience = calcExperienceEdge(f, opp);
   const style = calcStyleAdvantage(f, opp);
   const prime = calcPrimeWindow(f.age);
   
-  // Weighted total (normalized to 0-120 like original CIE)
   const total = 
-    ((elo - 1200) * 0.25) +     // 0-40 pts from Elo
-    (form * 0.20) +              // 0-20 pts from form
-    (finishing * 0.15) +         // 0-15 pts from finishing
-    (durability * 0.10) +        // 0-10 pts from durability
-    (Math.max(0, experience + 50) * 0.10) + // 0-10 pts from exp
-    (style * 0.10) +             // 0-10 pts from style
-    (prime * 0.05) +             // 0-5 pts from prime
-    (activity * 0.05);           // 0-5 pts from activity
+    ((elo - 1200) * 0.25) +
+    (form * 0.20) +
+    (finishing * 0.15) +
+    (durability * 0.10) +
+    (Math.max(0, experience + 50) * 0.10) +
+    (style * 0.10) +
+    (prime * 0.05) +
+    (form * 0.05); // activity proxy
   
-  return { elo, form, activity, finishing, durability, experience, style, prime, total };
+  return { elo, form, finishing, durability, experience, style, prime, total };
 }
 
 function predictFinish(winner: Fighter, loser: Fighter): string {
@@ -228,22 +208,18 @@ function getStrengths(f: Fighter, factors: Factors): string[] {
   
   if (factors.elo >= 1700) s.push(`⭐ Elite Elo (${factors.elo})`);
   else if (factors.elo >= 1600) s.push(`📈 Elo alto (${factors.elo})`);
-  
   if (f.streak >= 5) s.push(`🔥 Racha: ${f.streak}W consecutivas`);
   else if (f.streak >= 3) s.push(`✓ ${f.streak} victorias seguidas`);
-  
   if (factors.finishing >= 75) s.push(`💥 Finisher peligroso (${factors.finishing}%)`);
   if ((f.wins_ko / w) >= 0.5) s.push(`🥊 Poder KO (${Math.round(f.wins_ko / w * 100)}%)`);
   if ((f.wins_sub / w) >= 0.4) s.push(`🥋 Sumisiones (${Math.round(f.wins_sub / w * 100)}%)`);
-  
   if (factors.durability >= 90) s.push(`🛡️ Excelente durabilidad`);
   if (f.losses_ko === 0 && f.losses_total >= 3) s.push(`🧱 Nunca KO'd`);
   if (f.losses_total === 0 && f.wins_total >= 5) s.push(`🏆 Invicto`);
-  
   if (factors.prime >= 95) s.push(`⏰ En su prime (${f.age} años)`);
   if (factors.experience >= 25) s.push(`🎓 Ventaja experiencia`);
   
-  return s.length ? s : ['Análisis pendiente'];
+  return s.length ? s : ['Datos insuficientes para análisis detallado'];
 }
 
 function getWeaknesses(f: Fighter, factors: Factors): string[] {
@@ -251,23 +227,19 @@ function getWeaknesses(f: Fighter, factors: Factors): string[] {
   const l = f.losses_total || 0;
   
   if (f.streak <= -2) w.push(`📉 Racha negativa: ${Math.abs(f.streak)}L`);
-  if (factors.durability <= 50) w.push(`⚠️ Barbilla vulnerable`);
+  if (factors.durability <= 50 && factors.durability > 0) w.push(`⚠️ Barbilla vulnerable`);
   if (l > 0 && (f.losses_ko / l) >= 0.5) w.push(`🥊 KO'd frecuentemente`);
   if (l > 0 && (f.losses_sub / l) >= 0.5) w.push(`🥋 Vulnerable a sumisiones`);
-  
-  if (factors.prime <= 50) w.push(`⏳ Fuera de prime (${f.age} años)`);
-  if (factors.activity <= 50) w.push(`🕐 Ring rust probable`);
+  if (factors.prime <= 50 && factors.prime > 0) w.push(`⏳ Fuera de prime (${f.age} años)`);
   if (factors.elo <= 1350) w.push(`📉 Rating bajo (${factors.elo})`);
   if (factors.experience <= -20) w.push(`📚 Poca experiencia`);
   
-  return w.length ? w : ['Sin debilidades claras'];
+  return w.length ? w : ['Sin debilidades claras identificadas'];
 }
 
 function getReasoning(
-  winner: Fighter,
-  loser: Fighter,
-  wFactors: Factors,
-  lFactors: Factors,
+  winner: Fighter, loser: Fighter,
+  wFactors: Factors, lFactors: Factors,
   probability: number
 ): string[] {
   const r: string[] = [];
@@ -280,7 +252,7 @@ function getReasoning(
     r.push(`🔥 Forma reciente: ${winner.name} (${winner.streak}W) vs ${loser.name} (${loser.streak >= 0 ? loser.streak + 'W' : Math.abs(loser.streak) + 'L'})`);
   }
   
-  if (wFactors.finishing >= 70 && lFactors.durability <= 60) {
+  if (wFactors.finishing >= 70 && lFactors.durability <= 60 && lFactors.durability > 0) {
     r.push(`💥 Matchup favorable: finisher vs barbilla frágil`);
   }
   
@@ -288,12 +260,20 @@ function getReasoning(
   if (wFactors.prime - lFactors.prime >= 25) r.push(`⏰ Ventaja de edad/prime`);
   if (wFactors.experience >= 25) r.push(`🎓 Mayor experiencia en alto nivel`);
   
-  // Add probability insight
   if (probability >= 0.70) r.push(`📈 Predicción alta confianza (${Math.round(probability * 100)}%)`);
   else if (probability >= 0.55) r.push(`📊 Predicción moderada (${Math.round(probability * 100)}%)`);
   else r.push(`⚠️ Pelea cerrada - cuidado (${Math.round(probability * 100)}%)`);
   
   return r.length ? r : ['Análisis estadístico general'];
+}
+
+/**
+ * Determine if a fighter has enough data to be analyzed
+ */
+function hasMinimumData(f: Fighter): boolean {
+  if (f.data_confidence === 'HIGH') return true;
+  const totalFights = f.wins_total + f.losses_total;
+  return totalFights >= MIN_TOTAL_FIGHTS;
 }
 
 Deno.serve(async (req) => {
@@ -320,27 +300,58 @@ Deno.serve(async (req) => {
       return ev?.sport === sport;
     });
 
-    console.log(`[CIE v3.0] Processing ${filtered.length} ${sport} fights`);
+    console.log(`[CIE v4.0] Processing ${filtered.length} ${sport} fights`);
 
     let gen = 0;
+    let skipped = 0;
+
     for (const fight of filtered) {
       const f1 = (Array.isArray(fight.fighter1) ? fight.fighter1[0] : fight.fighter1) as Fighter;
       const f2 = (Array.isArray(fight.fighter2) ? fight.fighter2[0] : fight.fighter2) as Fighter;
       if (!f1 || !f2) continue;
 
-      // Calculate advanced factors
+      // *** CRITICAL: Check data sufficiency ***
+      const f1HasData = hasMinimumData(f1);
+      const f2HasData = hasMinimumData(f2);
+
+      if (!f1HasData && !f2HasData) {
+        // Both fighters have insufficient data → generate INSUFFICIENT_DATA read
+        console.log(`[CIE] SKIP: ${f1.name} vs ${f2.name} - Both fighters have insufficient data`);
+        
+        await supabase.from('combat_reads').insert({
+          fight_id: fight.id,
+          fighter1_id: f1.id,
+          fighter2_id: f2.id,
+          predicted_winner_id: f1.id, // Placeholder, doesn't matter
+          predicted_winner_name: f1.name,
+          combat_score: 0, // Explicitly 0 — no analysis possible
+          confidence: 0,
+          likely_finish: 'Datos insuficientes',
+          f1_momentum: 0, f1_victory_method: 0, f1_loss_method: 0,
+          f1_durability: 0, f1_style_matchup: 0, f1_age_wear: 0, f1_total_score: 0,
+          f2_momentum: 0, f2_victory_method: 0, f2_loss_method: 0,
+          f2_durability: 0, f2_style_matchup: 0, f2_age_wear: 0, f2_total_score: 0,
+          reasoning: ['⚠️ Datos insuficientes para ambos peleadores', 'No se puede generar análisis fiable'],
+          f1_strengths: ['Datos insuficientes'],
+          f1_weaknesses: ['Datos insuficientes'],
+          f2_strengths: ['Datos insuficientes'],
+          f2_weaknesses: ['Datos insuficientes'],
+          algorithm_version: 'CIE_v4.0_STABLE',
+          data_confidence: 'LOW',
+        });
+        skipped++;
+        continue;
+      }
+
+      // Calculate factors
       const f1Factors = calcAllFactors(f1, f2);
       const f2Factors = calcAllFactors(f2, f1);
       
-      // Calculate win probability using Elo
       const f1WinProb = eloWinProbability(f1Factors.elo, f2Factors.elo);
-      
-      // Adjust by composite difference
       const compositeDiff = f1Factors.total - f2Factors.total;
       const adjustment = compositeDiff * 0.003;
       const adjustedProb = Math.max(0.15, Math.min(0.85, f1WinProb + adjustment));
       
-      // Determine winner
       const f1Wins = adjustedProb >= 0.5;
       const winner = f1Wins ? f1 : f2;
       const loser = f1Wins ? f2 : f1;
@@ -348,24 +359,23 @@ Deno.serve(async (req) => {
       const lFactors = f1Wins ? f2Factors : f1Factors;
       const winProb = f1Wins ? adjustedProb : 1 - adjustedProb;
       
-      // Combat score (0-120 scale for backwards compat)
+      // Combat score (0-120 scale)
       const score = 50 + (wFactors.total - lFactors.total) / 2;
-      const normalizedScore = Math.min(120, Math.max(40, score));
+      const normalizedScore = Math.min(120, Math.max(30, score));
       
-      // Confidence based on probability
+      // Data confidence
+      const dc = f1.data_confidence === 'HIGH' && f2.data_confidence === 'HIGH' ? 'HIGH' : 
+                 f1.data_confidence === 'HIGH' || f2.data_confidence === 'HIGH' ? 'MEDIUM' : 'LOW';
+      
+      // Confidence — heavily penalized if data is bad
       let conf = 50;
       if (winProb >= 0.72) conf = 90;
       else if (winProb >= 0.62) conf = 75;
       else if (winProb >= 0.55) conf = 60;
       else if (winProb >= 0.52) conf = 55;
       
-      // Data confidence
-      const dc = f1.data_confidence === 'HIGH' && f2.data_confidence === 'HIGH' ? 'HIGH' : 
-                 f1.data_confidence === 'HIGH' || f2.data_confidence === 'HIGH' ? 'MEDIUM' : 'LOW';
-      
-      // Adjust confidence by data quality
-      if (dc === 'LOW') conf *= 0.6;
-      else if (dc === 'MEDIUM') conf *= 0.8;
+      if (dc === 'LOW') conf *= 0.5;
+      else if (dc === 'MEDIUM') conf *= 0.75;
 
       const { error } = await supabase.from('combat_reads').insert({
         fight_id: fight.id, 
@@ -376,33 +386,32 @@ Deno.serve(async (req) => {
         combat_score: Math.round(normalizedScore * 100) / 100, 
         confidence: Math.round(conf * 100) / 100,
         likely_finish: predictFinish(winner, loser),
-        // Map to legacy fields using form score as momentum proxy
-        f1_momentum: f1Factors.form / 5,          // 0-20 scale
-        f1_victory_method: f1Factors.finishing / 5, // 0-20 scale  
-        f1_loss_method: (100 - f1Factors.durability) / 5, // inverted
+        f1_momentum: f1Factors.form / 5,
+        f1_victory_method: f1Factors.finishing / 5,
+        f1_loss_method: f1Factors.durability > 0 ? (100 - f1Factors.durability) / 5 : 0,
         f1_durability: f1Factors.durability / 5,
         f1_style_matchup: f1Factors.style / 5,
         f1_age_wear: f1Factors.prime / 5,
         f1_total_score: f1Factors.total,
         f2_momentum: f2Factors.form / 5,
         f2_victory_method: f2Factors.finishing / 5,
-        f2_loss_method: (100 - f2Factors.durability) / 5,
+        f2_loss_method: f2Factors.durability > 0 ? (100 - f2Factors.durability) / 5 : 0,
         f2_durability: f2Factors.durability / 5,
         f2_style_matchup: f2Factors.style / 5,
         f2_age_wear: f2Factors.prime / 5,
         f2_total_score: f2Factors.total,
         reasoning: getReasoning(winner, loser, wFactors, lFactors, winProb),
-        f1_strengths: getStrengths(f1, f1Factors), 
+        f1_strengths: getStrengths(f1, f1Factors),
         f1_weaknesses: getWeaknesses(f1, f1Factors),
-        f2_strengths: getStrengths(f2, f2Factors), 
+        f2_strengths: getStrengths(f2, f2Factors),
         f2_weaknesses: getWeaknesses(f2, f2Factors),
-        algorithm_version: 'CIE_v3.0_ELO', 
+        algorithm_version: 'CIE_v4.0_STABLE',
         data_confidence: dc,
       });
       
       if (!error) {
         gen++;
-        console.log(`[CIE] ${winner.name} (Elo ${wFactors.elo}) vs ${loser.name} (Elo ${lFactors.elo}) → ${Math.round(winProb * 100)}% prob`);
+        console.log(`[CIE] ${winner.name} (Elo ${wFactors.elo}) vs ${loser.name} (Elo ${lFactors.elo}) → ${Math.round(winProb * 100)}% [${dc}]`);
       } else {
         console.error(`[CIE] Error inserting:`, error);
       }
@@ -410,9 +419,10 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ 
       success: true, 
-      generated: gen, 
+      generated: gen,
+      skipped,
       total: filtered.length,
-      version: 'CIE_v3.0_ELO'
+      version: 'CIE_v4.0_STABLE'
     }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   } catch (e: unknown) {

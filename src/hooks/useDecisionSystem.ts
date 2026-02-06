@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   calculateDecision, 
@@ -6,7 +6,6 @@ import {
   type DecisionOutput,
   type DecisionState 
 } from '@/engines/infernoDecisionEngine';
-import { evaluateDefensiveDay, type DefensiveDayOutput } from '@/engines/defensiveDayEngine';
 import { 
   createInitialRiskState, 
   updateRiskState, 
@@ -27,7 +26,6 @@ export interface SystemDecision {
   showBetCTA: boolean;
 }
 
-// Get or create session ID for anonymous risk tracking
 function getSessionId(): string {
   let sessionId = sessionStorage.getItem('inferno_session_id');
   if (!sessionId) {
@@ -37,38 +35,6 @@ function getSessionId(): string {
   return sessionId;
 }
 
-// Hook for system decisions
-export function useSystemDecisions(sport: 'ufc' | 'boxing') {
-  return useQuery({
-    queryKey: ['system-decisions', sport],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('system_decisions')
-        .select(`
-          id,
-          fight_id,
-          decision,
-          cie_score,
-          edge_post_market,
-          odds_volatility,
-          market_trap_detected,
-          market_trap_type,
-          market_trap_reason,
-          decision_reason,
-          decision_reasons,
-          discarded_reasons,
-          calculated_at
-        `)
-        .order('calculated_at', { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    },
-    staleTime: 30000,
-  });
-}
-
-// Hook for defensive day status
 export function useDefensiveDay() {
   return useQuery({
     queryKey: ['defensive-day'],
@@ -94,14 +60,11 @@ export function useDefensiveDay() {
   });
 }
 
-// Hook for user risk tracking
 export function useUserRisk() {
   const [riskState, setRiskState] = useState<UserRiskState>(createInitialRiskState());
   const [warning, setWarning] = useState<RiskWarning | null>(null);
-  const queryClient = useQueryClient();
   const sessionId = getSessionId();
 
-  // Load risk state from database
   useEffect(() => {
     const loadRiskState = async () => {
       const today = new Date().toISOString().split('T')[0];
@@ -142,7 +105,6 @@ export function useUserRisk() {
     loadRiskState();
   }, [sessionId]);
 
-  // Update risk after placing bet
   const addBet = useCallback(async (sport: string, stake: number, odds: number) => {
     const newState = updateRiskState(riskState, {
       sessionId,
@@ -154,7 +116,6 @@ export function useUserRisk() {
     setRiskState(newState);
     setWarning(evaluateRisk(newState));
 
-    // Persist to database
     const today = new Date().toISOString().split('T')[0];
     
     await supabase
@@ -171,9 +132,7 @@ export function useUserRisk() {
       }, {
         onConflict: 'session_id,date,sport',
       });
-
-    queryClient.invalidateQueries({ queryKey: ['user-risk'] });
-  }, [riskState, sessionId, queryClient]);
+  }, [riskState, sessionId]);
 
   return {
     riskState,
@@ -183,7 +142,6 @@ export function useUserRisk() {
   };
 }
 
-// Hook for track record
 export function useTrackRecord() {
   return useQuery({
     queryKey: ['track-record'],
@@ -197,73 +155,15 @@ export function useTrackRecord() {
         .maybeSingle();
 
       if (error) throw error;
-      
-      return data || {
-        totalPicks: 0,
-        winningPicks: 0,
-        losingPicks: 0,
-        pushPicks: 0,
-        winRate: 0,
-        roi: 0,
-        yield: 0,
-        maxDrawdown: 0,
-        skipRate: 0,
-        eventsSkipped: 0,
-        eventsTotal: 0,
-        averageOdds: 0,
-        longestWinStreak: 0,
-        longestLoseStreak: 0,
-      };
+      return data; // Return null if no data — UI handles empty state
     },
-    staleTime: 300000, // 5 minutes
+    staleTime: 300000,
   });
 }
 
-// Hook for owner mode check
-export function useOwnerMode() {
-  const [isOwner, setIsOwner] = useState(false);
-  const [ownerModeActive, setOwnerModeActive] = useState(false);
-
-  useEffect(() => {
-    const checkOwner = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (user) {
-        const { data } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', user.id)
-          .eq('role', 'owner')
-          .maybeSingle();
-
-        setIsOwner(!!data);
-      }
-    };
-
-    checkOwner();
-  }, []);
-
-  const toggleOwnerMode = useCallback((active: boolean) => {
-    if (isOwner) {
-      setOwnerModeActive(active);
-      
-      // Log owner mode activation
-      supabase.from('system_logs').insert({
-        action: active ? 'owner_mode_activated' : 'owner_mode_deactivated',
-        entity_type: 'session',
-        details: { timestamp: new Date().toISOString() },
-      });
-    }
-  }, [isOwner]);
-
-  return {
-    isOwner,
-    ownerModeActive,
-    toggleOwnerMode,
-  };
-}
-
-// Calculate decision for a fight based on combat read and market evaluation
+/**
+ * Calculate decision for a fight — binary APOSTAR / NO_APOSTAR
+ */
 export function calculateFightDecision(
   combatRead: {
     combat_score: number;
@@ -278,11 +178,11 @@ export function calculateFightDecision(
     bookmaker_count: number;
     pinnacle_included: boolean;
   } | null,
-  userRiskScore?: number
+  _userRiskScore?: number
 ): DecisionOutput {
   if (!combatRead) {
     return {
-      decision: 'NO_TOCAR',
+      decision: 'NO_APOSTAR',
       reason: 'Sin análisis CIE disponible',
       reasons: [],
       discardedReasons: ['Análisis no generado'],
@@ -304,7 +204,6 @@ export function calculateFightDecision(
     bestOdds: marketEval?.best_odds ?? null,
     bookmakerCount: marketEval?.bookmaker_count ?? 0,
     pinnacleIncluded: marketEval?.pinnacle_included ?? false,
-    userRiskScore,
   };
 
   return calculateDecision(input);

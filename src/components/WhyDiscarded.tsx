@@ -1,3 +1,4 @@
+import React from 'react';
 import { XCircle, AlertTriangle, TrendingDown, BarChart2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,39 +22,47 @@ function getReasonIcon(reason: string) {
   return reasonIcons.default;
 }
 
-export function WhyDiscarded({ reasons, fighterName, className }: WhyDiscardedProps) {
-  if (reasons.length === 0) return null;
+const WhyDiscarded = React.forwardRef<HTMLDivElement, WhyDiscardedProps>(
+  ({ reasons, fighterName, className }, ref) => {
+    if (reasons.length === 0) return null;
 
-  return (
-    <div className={cn(
-      'rounded-lg border border-border bg-muted/10 overflow-hidden',
-      className
-    )}>
-      <div className="px-4 py-2 bg-muted/20 border-b border-border">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-          Por qué fue descartado: <span className="text-foreground">{fighterName}</span>
-        </p>
-      </div>
-      
-      <div className="px-4 py-3">
-        <ul className="space-y-2">
-          {reasons.slice(0, 3).map((reason, i) => {
-            const Icon = getReasonIcon(reason);
-            return (
-              <li key={i} className="flex items-start gap-2">
-                <Icon className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
-                <span className="text-sm text-muted-foreground">{reason}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          'rounded-lg border border-border bg-muted/10 overflow-hidden',
+          className
+        )}
+      >
+        <div className="px-4 py-2 bg-muted/20 border-b border-border">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Por qué fue descartado: <span className="text-foreground">{fighterName}</span>
+          </p>
+        </div>
+        
+        <div className="px-4 py-3">
+          <ul className="space-y-2">
+            {reasons.slice(0, 3).map((reason, i) => {
+              const Icon = getReasonIcon(reason);
+              return (
+                <li key={i} className="flex items-start gap-2">
+                  <Icon className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
+                  <span className="text-sm text-muted-foreground">{reason}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
-      <div className="px-4 py-2 bg-muted/10 border-t border-border">
-        <p className="text-[10px] text-center text-muted-foreground italic">
-          Este evento no ofrece ventaja estadística
-        </p>
+        <div className="px-4 py-2 bg-muted/10 border-t border-border">
+          <p className="text-[10px] text-center text-muted-foreground italic">
+            Este evento no ofrece ventaja estadística
+          </p>
+        </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
+);
+WhyDiscarded.displayName = 'WhyDiscarded';
+
+export { WhyDiscarded };

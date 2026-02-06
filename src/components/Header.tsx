@@ -1,15 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Flame, Shield, Swords, Target, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 
 interface HeaderProps {
   adminMode: boolean;
-  onAdminModeChange: (value: boolean) => void;
+  onAdminModeChange?: (value: boolean) => void;
 }
 
-export function Header({ adminMode, onAdminModeChange }: HeaderProps) {
+export function Header({ adminMode }: HeaderProps) {
   const location = useLocation();
 
   const navItems = [
@@ -22,7 +20,6 @@ export function Header({ adminMode, onAdminModeChange }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container flex h-16 items-center justify-between">
-        {/* Logo */}
         <Link to="/" className="flex items-center gap-2 group">
           <div className="relative">
             <Flame className="w-8 h-8 text-primary group-hover:animate-pulse-ember" />
@@ -33,7 +30,6 @@ export function Header({ adminMode, onAdminModeChange }: HeaderProps) {
           </span>
         </Link>
 
-        {/* Navigation */}
         <nav className="flex items-center gap-1">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
@@ -55,24 +51,8 @@ export function Header({ adminMode, onAdminModeChange }: HeaderProps) {
           })}
         </nav>
 
-        {/* Admin Mode Toggle */}
-        <div className="flex items-center gap-3">
-          <Label
-            htmlFor="admin-mode"
-            className={cn(
-              'text-sm font-medium cursor-pointer transition-colors',
-              adminMode ? 'text-primary' : 'text-muted-foreground'
-            )}
-          >
-            MODO PERSONAL
-          </Label>
-          <Switch
-            id="admin-mode"
-            checked={adminMode}
-            onCheckedChange={onAdminModeChange}
-            className="data-[state=checked]:bg-primary"
-          />
-        </div>
+        {/* Admin toggle removed — no fake auth states */}
+        <div className="w-[1px]" />
       </div>
     </header>
   );
