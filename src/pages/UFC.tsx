@@ -16,6 +16,7 @@ import { useDefensiveDay, useUserRisk, useOwnerMode, calculateFightDecision } fr
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { generateOptimalCombinations, type CombinationPick } from '@/engines/combinationEngine';
+import { toast } from 'sonner';
 
 interface UFCPageProps {
   adminMode: boolean;
@@ -33,16 +34,36 @@ export function UFCPage({ adminMode }: UFCPageProps) {
 
   const handleSync = async () => {
     setSyncing(true);
+    
+    const timeoutId = setTimeout(() => {
+      toast.error('La sincronización está tardando más de lo esperado...');
+    }, 30000); // Aviso a los 30s
+    
     try {
-      await fullSync();
-      // Also generate system decisions
-      const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('generate-system-decisions');
-      await refetch();
+      // Timeout global de 90 segundos
+      const syncPromise = (async () => {
+        await fullSync();
+        const { supabase } = await import('@/integrations/supabase/client');
+        await supabase.functions.invoke('generate-system-decisions');
+        await refetch();
+      })();
+      
+      await Promise.race([
+        syncPromise,
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Timeout: >90s')), 90000)
+        )
+      ]);
+      
+      clearTimeout(timeoutId);
+      toast.success('Sincronización completada');
     } catch (e) {
+      clearTimeout(timeoutId);
       console.error('Sync error:', e);
+      toast.error('Error en la sincronización. Revisa consola.');
+    } finally {
+      setSyncing(false);
     }
-    setSyncing(false);
   };
 
   // Calculate decisions for each fight
