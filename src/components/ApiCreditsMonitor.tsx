@@ -19,6 +19,10 @@ const API_RECHARGE_LINKS: Record<string, { url: string; label: string }> = {
     url: 'https://docs.balldontlie.io/#pricing', 
     label: 'Ver planes Balldontlie' 
   },
+  'API-Sports MMA': { 
+    url: 'https://dashboard.api-football.com/profile/subscription', 
+    label: 'Ver plan API-Sports' 
+  },
 };
 
 interface ApiStatus {

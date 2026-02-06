@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.generate-system-decisions]
 verify_jwt = false
+
+[functions.enrich-fighters]
+verify_jwt = false
+
+[functions.check-api-credits]
+verify_jwt = false
