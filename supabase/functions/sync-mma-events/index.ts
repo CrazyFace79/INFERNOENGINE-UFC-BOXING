@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -23,9 +22,134 @@ interface OddsApiEvent {
   }>;
 }
 
-// Compact fighter database - key stats only
+interface RapidApiFighter {
+  Name?: string;
+  Wins?: string;
+  Losses?: string;
+  Draws?: string;
+  "Win by KO"?: string;
+  "Win by Submission"?: string;
+  "Win by Decision"?: string;
+  "Loss by KO"?: string;
+  "Loss by Submission"?: string;
+  "Loss by Decision"?: string;
+  Age?: string;
+  Stance?: string;
+  "Current Win Streak"?: string;
+  "Current Lose Streak"?: string;
+}
+
+interface RapidApiFight {
+  Fighter1?: RapidApiFighter;
+  Fighter2?: RapidApiFighter;
+  [key: string]: RapidApiFighter | undefined;
+}
+
+// Cache for RapidAPI event data
+const rapidApiCache: Map<string, RapidApiFight[]> = new Map();
+
+async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Promise<RapidApiFight[]> {
+  // Format date as "February_28_2026"
+  const date = new Date(dateKey);
+  const monthNames = ["January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"];
+  const formattedDate = `${monthNames[date.getMonth()]}_${date.getDate()}_${date.getFullYear()}`;
+  
+  const cacheKey = formattedDate;
+  if (rapidApiCache.has(cacheKey)) {
+    console.log(`[RAPIDAPI] Using cached data for ${formattedDate}`);
+    return rapidApiCache.get(cacheKey)!;
+  }
+
+  console.log(`[RAPIDAPI] Fetching data for ${formattedDate}...`);
+  
+  try {
+    const response = await fetch(`https://mma-stats.p.rapidapi.com/${formattedDate}`, {
+      headers: {
+        'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
+        'x-rapidapi-key': rapidApiKey
+      }
+    });
+
+    if (!response.ok) {
+      console.log(`[RAPIDAPI] No data for ${formattedDate}: ${response.status}`);
+      return [];
+    }
+
+    const data = await response.json();
+    console.log(`[RAPIDAPI] Got ${Array.isArray(data) ? data.length : 0} fights for ${formattedDate}`);
+    
+    const fights = Array.isArray(data) ? data : [];
+    rapidApiCache.set(cacheKey, fights);
+    return fights;
+  } catch (error) {
+    console.error(`[RAPIDAPI] Error fetching ${formattedDate}:`, error);
+    return [];
+  }
+}
+
+function parseIntSafe(value: string | undefined): number {
+  if (!value) return 0;
+  const parsed = parseInt(value, 10);
+  return isNaN(parsed) ? 0 : parsed;
+}
+
+function findFighterInRapidApiData(fighterName: string, rapidApiData: RapidApiFight[]): RapidApiFighter | null {
+  const normalizedName = fighterName.toLowerCase().trim();
+  
+  for (const fight of rapidApiData) {
+    // Check Fighter1 and Fighter2 properties
+    for (const key of Object.keys(fight)) {
+      const fighter = fight[key];
+      if (fighter && typeof fighter === 'object' && fighter.Name) {
+        const apiName = fighter.Name.toLowerCase().trim();
+        // Match by exact name or partial match
+        if (apiName === normalizedName || 
+            apiName.includes(normalizedName) || 
+            normalizedName.includes(apiName) ||
+            // Match last name
+            apiName.split(' ').pop() === normalizedName.split(' ').pop()) {
+          console.log(`[RAPIDAPI] Found match: "${fighterName}" -> "${fighter.Name}"`);
+          return fighter;
+        }
+      }
+    }
+  }
+  
+  return null;
+}
+
+function extractFighterStats(fighter: RapidApiFighter) {
+  const wins = parseIntSafe(fighter.Wins);
+  const losses = parseIntSafe(fighter.Losses);
+  const draws = parseIntSafe(fighter.Draws);
+  const winsKo = parseIntSafe(fighter["Win by KO"]);
+  const winsSub = parseIntSafe(fighter["Win by Submission"]);
+  const winsDec = parseIntSafe(fighter["Win by Decision"]);
+  const lossesKo = parseIntSafe(fighter["Loss by KO"]);
+  const lossesSub = parseIntSafe(fighter["Loss by Submission"]);
+  const lossesDec = parseIntSafe(fighter["Loss by Decision"]);
+  const age = parseIntSafe(fighter.Age);
+  const stance = fighter.Stance || null;
+  
+  // Calculate streak
+  const winStreak = parseIntSafe(fighter["Current Win Streak"]);
+  const loseStreak = parseIntSafe(fighter["Current Lose Streak"]);
+  const streak = winStreak > 0 ? winStreak : (loseStreak > 0 ? -loseStreak : 0);
+
+  return {
+    wins, losses, draws,
+    wins_ko: winsKo, wins_sub: winsSub, wins_dec: winsDec,
+    losses_ko: lossesKo, losses_sub: lossesSub, losses_dec: lossesDec,
+    age: age > 0 ? age : null,
+    stance,
+    streak,
+    record: `${wins}-${losses}-${draws}`
+  };
+}
+
+// Fallback local database for top fighters
 const FIGHTERS: Record<string, [number,number,number,number,number,number,number,number,number,number,string?]> = {
-  // [wins,losses,draws,wins_ko,wins_sub,wins_dec,losses_ko,losses_sub,losses_dec,streak,stance]
   "alex pereira":[12,2,0,10,0,2,0,0,2,8,"Orthodox"],
   "magomed ankalaev":[19,1,1,10,1,8,1,0,0,13],
   "jamahal hill":[12,2,0,7,0,5,2,0,0,-2],
@@ -55,9 +179,11 @@ const FIGHTERS: Record<string, [number,number,number,number,number,number,number
   "ciryl gane":[12,2,0,6,2,4,1,0,1,2],
   "zhang weili":[24,3,0,11,7,6,1,0,2,5],
   "reinier de ridder":[18,2,0,3,14,1,1,0,1,1],
+  "kayla harrison":[18,1,0,3,6,9,0,0,1,3],
+  "valentina shevchenko":[23,4,0,8,7,8,0,0,4,-1],
 };
 
-function getFighterData(name: string): { wins: number; losses: number; draws: number; wins_ko: number; wins_sub: number; wins_dec: number; losses_ko: number; losses_sub: number; losses_dec: number; streak: number; stance: string | null } | null {
+function getLocalFighterData(name: string) {
   const key = name.toLowerCase().trim().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ');
   const data = FIGHTERS[key];
   if (!data) return null;
@@ -65,7 +191,9 @@ function getFighterData(name: string): { wins: number; losses: number; draws: nu
     wins: data[0], losses: data[1], draws: data[2],
     wins_ko: data[3], wins_sub: data[4], wins_dec: data[5],
     losses_ko: data[6], losses_sub: data[7], losses_dec: data[8],
-    streak: data[9], stance: data[10] || null
+    streak: data[9], stance: data[10] || null,
+    age: null,
+    record: `${data[0]}-${data[1]}-${data[2]}`
   };
 }
 
@@ -74,23 +202,26 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  console.log('[SYNC] Starting MMA sync...');
+  console.log('[SYNC] Starting MMA sync with RapidAPI enrichment...');
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const oddsApiKey = Deno.env.get('THE_ODDS_API_KEY');
+    const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
 
     if (!oddsApiKey) {
       console.log('[SYNC] Missing THE_ODDS_API_KEY');
-      return new Response(JSON.stringify({ success: false, error: 'Missing API key' }), { 
+      return new Response(JSON.stringify({ success: false, error: 'Missing THE_ODDS_API_KEY' }), { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 
       });
     }
 
-    console.log('[SYNC] API key found, creating client...');
+    console.log('[SYNC] API keys found, creating client...');
+    console.log(`[SYNC] RapidAPI key ${rapidApiKey ? 'present' : 'missing'}`);
+    
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched: 0 };
+    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched_rapidapi: 0, enriched_local: 0 };
 
     console.log('[SYNC] Fetching from The Odds API...');
     
@@ -107,144 +238,214 @@ Deno.serve(async (req) => {
     }
 
     const mmaEvents: OddsApiEvent[] = await mmaResponse.json();
-    console.log(`[SYNC] Got ${mmaEvents.length} events from API`);
+    console.log(`[SYNC] Got ${mmaEvents.length} events from Odds API`);
 
-    // Process max 5 events to avoid timeout
-    const eventsToProcess = mmaEvents.slice(0, 5);
-
-    for (const event of eventsToProcess) {
+    // Group events by date for efficient RapidAPI calls
+    const eventsByDate: Map<string, OddsApiEvent[]> = new Map();
+    for (const event of mmaEvents.slice(0, 10)) { // Process first 10 events
       const dateKey = event.commence_time.split('T')[0];
-      const f1Name = event.home_team;
-      const f2Name = event.away_team;
-
-      console.log(`[SYNC] ${f1Name} vs ${f2Name}`);
-
-      // Upsert event
-      const { data: eventData, error: eventError } = await supabase
-        .from('events')
-        .upsert({
-          external_id: `mma_${dateKey}`,
-          name: `MMA Event - ${dateKey}`,
-          sport: 'ufc',
-          event_date: event.commence_time,
-          status: 'upcoming',
-          data_source: 'the-odds-api',
-          last_synced_at: new Date().toISOString()
-        }, { onConflict: 'external_id' })
-        .select()
-        .single();
-
-      if (eventError) continue;
-      results.events++;
-
-      const f1Stats = getFighterData(f1Name);
-      const f2Stats = getFighterData(f2Name);
-
-      // Upsert fighters
-      const { data: f1Data } = await supabase
-        .from('fighters')
-        .upsert({
-          external_id: `fighter_${f1Name.toLowerCase().replace(/\s/g, '_')}`,
-          name: f1Name,
-          sport: 'ufc',
-          stance: f1Stats?.stance,
-          record: f1Stats ? `${f1Stats.wins}-${f1Stats.losses}-${f1Stats.draws}` : null,
-          wins_total: f1Stats?.wins || 0,
-          wins_ko: f1Stats?.wins_ko || 0,
-          wins_sub: f1Stats?.wins_sub || 0,
-          wins_dec: f1Stats?.wins_dec || 0,
-          losses_total: f1Stats?.losses || 0,
-          losses_ko: f1Stats?.losses_ko || 0,
-          losses_sub: f1Stats?.losses_sub || 0,
-          losses_dec: f1Stats?.losses_dec || 0,
-          streak: f1Stats?.streak || 0,
-          data_source: f1Stats ? 'local-database' : 'the-odds-api',
-          data_confidence: f1Stats ? 'HIGH' : 'LOW',
-          last_synced_at: new Date().toISOString()
-        }, { onConflict: 'external_id' })
-        .select()
-        .single();
-
-      const { data: f2Data } = await supabase
-        .from('fighters')
-        .upsert({
-          external_id: `fighter_${f2Name.toLowerCase().replace(/\s/g, '_')}`,
-          name: f2Name,
-          sport: 'ufc',
-          stance: f2Stats?.stance,
-          record: f2Stats ? `${f2Stats.wins}-${f2Stats.losses}-${f2Stats.draws}` : null,
-          wins_total: f2Stats?.wins || 0,
-          wins_ko: f2Stats?.wins_ko || 0,
-          wins_sub: f2Stats?.wins_sub || 0,
-          wins_dec: f2Stats?.wins_dec || 0,
-          losses_total: f2Stats?.losses || 0,
-          losses_ko: f2Stats?.losses_ko || 0,
-          losses_sub: f2Stats?.losses_sub || 0,
-          losses_dec: f2Stats?.losses_dec || 0,
-          streak: f2Stats?.streak || 0,
-          data_source: f2Stats ? 'local-database' : 'the-odds-api',
-          data_confidence: f2Stats ? 'HIGH' : 'LOW',
-          last_synced_at: new Date().toISOString()
-        }, { onConflict: 'external_id' })
-        .select()
-        .single();
-
-      if (f1Data) { results.fighters++; if (f1Stats) results.enriched++; }
-      if (f2Data) { results.fighters++; if (f2Stats) results.enriched++; }
-
-      // Upsert fight
-      const { data: fightData, error: fightError } = await supabase
-        .from('fights')
-        .upsert({
-          external_id: event.id,
-          event_id: eventData.id,
-          fighter1_id: f1Data?.id,
-          fighter2_id: f2Data?.id,
-          fighter1_name: f1Name,
-          fighter2_name: f2Name,
-          status: 'scheduled',
-          data_source: 'the-odds-api',
-          last_synced_at: new Date().toISOString()
-        }, { onConflict: 'external_id' })
-        .select()
-        .single();
-
-      if (fightError) {
-        console.error(`[SYNC] Fight error:`, fightError.message);
-        continue;
+      if (!eventsByDate.has(dateKey)) {
+        eventsByDate.set(dateKey, []);
       }
-      results.fights++;
+      eventsByDate.get(dateKey)!.push(event);
+    }
 
-      // Only first 3 bookmakers per fight to speed up
-      const bookmakers = event.bookmakers.slice(0, 3);
-      for (const bookmaker of bookmakers) {
-        const h2hMarket = bookmaker.markets.find(m => m.key === 'h2h');
-        if (!h2hMarket) continue;
+    // Pre-fetch RapidAPI data for all dates
+    const rapidApiDataByDate: Map<string, RapidApiFight[]> = new Map();
+    if (rapidApiKey) {
+      for (const dateKey of eventsByDate.keys()) {
+        const data = await fetchRapidApiEventData(dateKey, rapidApiKey);
+        rapidApiDataByDate.set(dateKey, data);
+      }
+    }
 
-        const f1Odds = h2hMarket.outcomes.find(o => o.name === f1Name)?.price;
-        const f2Odds = h2hMarket.outcomes.find(o => o.name === f2Name)?.price;
+    for (const [dateKey, events] of eventsByDate) {
+      const rapidApiData = rapidApiDataByDate.get(dateKey) || [];
+      
+      for (const event of events) {
+        const f1Name = event.home_team;
+        const f2Name = event.away_team;
 
-        if (f1Odds !== undefined && f2Odds !== undefined) {
-          await supabase.from('odds').upsert({
-            fight_id: fightData.id,
-            bookmaker: bookmaker.title,
-            bookmaker_key: bookmaker.key,
-            fighter1_odds: f1Odds,
-            fighter2_odds: f2Odds,
-            market_type: 'h2h',
-            is_pinnacle: bookmaker.key === 'pinnacle',
-            last_update: bookmaker.last_update,
-            data_source: 'the-odds-api'
-          }, { onConflict: 'fight_id,bookmaker_key', ignoreDuplicates: false });
-          results.odds++;
+        console.log(`[SYNC] Processing: ${f1Name} vs ${f2Name}`);
+
+        // Upsert event
+        const { data: eventData, error: eventError } = await supabase
+          .from('events')
+          .upsert({
+            external_id: `mma_${dateKey}`,
+            name: `MMA Event - ${dateKey}`,
+            sport: 'ufc',
+            event_date: event.commence_time,
+            status: 'upcoming',
+            data_source: 'the-odds-api',
+            last_synced_at: new Date().toISOString()
+          }, { onConflict: 'external_id' })
+          .select()
+          .single();
+
+        if (eventError) continue;
+        results.events++;
+
+        // Try RapidAPI first, then fallback to local database
+        let f1Stats = null;
+        let f2Stats = null;
+        let f1Source = 'the-odds-api';
+        let f2Source = 'the-odds-api';
+        let f1Confidence = 'LOW';
+        let f2Confidence = 'LOW';
+
+        // Try RapidAPI enrichment
+        if (rapidApiKey && rapidApiData.length > 0) {
+          const f1RapidApi = findFighterInRapidApiData(f1Name, rapidApiData);
+          const f2RapidApi = findFighterInRapidApiData(f2Name, rapidApiData);
+
+          if (f1RapidApi) {
+            f1Stats = extractFighterStats(f1RapidApi);
+            f1Source = 'rapidapi-mma-stats';
+            f1Confidence = 'HIGH';
+            results.enriched_rapidapi++;
+          }
+          if (f2RapidApi) {
+            f2Stats = extractFighterStats(f2RapidApi);
+            f2Source = 'rapidapi-mma-stats';
+            f2Confidence = 'HIGH';
+            results.enriched_rapidapi++;
+          }
+        }
+
+        // Fallback to local database
+        if (!f1Stats) {
+          const localData = getLocalFighterData(f1Name);
+          if (localData) {
+            f1Stats = localData;
+            f1Source = 'local-database';
+            f1Confidence = 'HIGH';
+            results.enriched_local++;
+          }
+        }
+        if (!f2Stats) {
+          const localData = getLocalFighterData(f2Name);
+          if (localData) {
+            f2Stats = localData;
+            f2Source = 'local-database';
+            f2Confidence = 'HIGH';
+            results.enriched_local++;
+          }
+        }
+
+        // Upsert fighters
+        const { data: f1Data } = await supabase
+          .from('fighters')
+          .upsert({
+            external_id: `fighter_${f1Name.toLowerCase().replace(/\s/g, '_')}`,
+            name: f1Name,
+            sport: 'ufc',
+            age: f1Stats?.age || null,
+            stance: f1Stats?.stance || null,
+            record: f1Stats?.record || null,
+            wins_total: f1Stats?.wins || 0,
+            wins_ko: f1Stats?.wins_ko || 0,
+            wins_sub: f1Stats?.wins_sub || 0,
+            wins_dec: f1Stats?.wins_dec || 0,
+            losses_total: f1Stats?.losses || 0,
+            losses_ko: f1Stats?.losses_ko || 0,
+            losses_sub: f1Stats?.losses_sub || 0,
+            losses_dec: f1Stats?.losses_dec || 0,
+            streak: f1Stats?.streak || 0,
+            data_source: f1Source,
+            data_confidence: f1Confidence,
+            last_synced_at: new Date().toISOString()
+          }, { onConflict: 'external_id' })
+          .select()
+          .single();
+
+        const { data: f2Data } = await supabase
+          .from('fighters')
+          .upsert({
+            external_id: `fighter_${f2Name.toLowerCase().replace(/\s/g, '_')}`,
+            name: f2Name,
+            sport: 'ufc',
+            age: f2Stats?.age || null,
+            stance: f2Stats?.stance || null,
+            record: f2Stats?.record || null,
+            wins_total: f2Stats?.wins || 0,
+            wins_ko: f2Stats?.wins_ko || 0,
+            wins_sub: f2Stats?.wins_sub || 0,
+            wins_dec: f2Stats?.wins_dec || 0,
+            losses_total: f2Stats?.losses || 0,
+            losses_ko: f2Stats?.losses_ko || 0,
+            losses_sub: f2Stats?.losses_sub || 0,
+            losses_dec: f2Stats?.losses_dec || 0,
+            streak: f2Stats?.streak || 0,
+            data_source: f2Source,
+            data_confidence: f2Confidence,
+            last_synced_at: new Date().toISOString()
+          }, { onConflict: 'external_id' })
+          .select()
+          .single();
+
+        if (f1Data) results.fighters++;
+        if (f2Data) results.fighters++;
+
+        // Upsert fight
+        const { data: fightData, error: fightError } = await supabase
+          .from('fights')
+          .upsert({
+            external_id: event.id,
+            event_id: eventData.id,
+            fighter1_id: f1Data?.id,
+            fighter2_id: f2Data?.id,
+            fighter1_name: f1Name,
+            fighter2_name: f2Name,
+            status: 'scheduled',
+            data_source: 'the-odds-api',
+            last_synced_at: new Date().toISOString()
+          }, { onConflict: 'external_id' })
+          .select()
+          .single();
+
+        if (fightError) {
+          console.error(`[SYNC] Fight error:`, fightError.message);
+          continue;
+        }
+        results.fights++;
+
+        // Process bookmakers
+        const bookmakers = event.bookmakers.slice(0, 5);
+        for (const bookmaker of bookmakers) {
+          const h2hMarket = bookmaker.markets.find(m => m.key === 'h2h');
+          if (!h2hMarket) continue;
+
+          const f1Odds = h2hMarket.outcomes.find(o => o.name === f1Name)?.price;
+          const f2Odds = h2hMarket.outcomes.find(o => o.name === f2Name)?.price;
+
+          if (f1Odds !== undefined && f2Odds !== undefined) {
+            await supabase.from('odds').upsert({
+              fight_id: fightData.id,
+              bookmaker: bookmaker.title,
+              bookmaker_key: bookmaker.key,
+              fighter1_odds: f1Odds,
+              fighter2_odds: f2Odds,
+              market_type: 'h2h',
+              is_pinnacle: bookmaker.key === 'pinnacle',
+              last_update: bookmaker.last_update,
+              data_source: 'the-odds-api'
+            }, { onConflict: 'fight_id,bookmaker_key', ignoreDuplicates: false });
+            results.odds++;
+          }
         }
       }
     }
 
+    const totalEnriched = results.enriched_rapidapi + results.enriched_local;
     console.log(`[SYNC] Complete! ${JSON.stringify(results)}`);
 
     return new Response(
-      JSON.stringify({ success: true, message: `Synced: ${results.events} events, ${results.fights} fights, ${results.enriched} enriched`, results }),
+      JSON.stringify({ 
+        success: true, 
+        message: `Synced: ${results.events} events, ${results.fights} fights, ${totalEnriched} enriched (${results.enriched_rapidapi} RapidAPI, ${results.enriched_local} local)`, 
+        results 
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
