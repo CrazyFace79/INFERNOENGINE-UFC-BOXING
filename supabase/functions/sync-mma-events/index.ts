@@ -45,8 +45,20 @@ interface RapidApiFight {
   [key: string]: RapidApiFighter | undefined;
 }
 
+interface BalldontlieFighter {
+  id?: number;
+  name?: string;
+  record?: string;
+  stance?: string;
+  reach?: string;
+  height?: string;
+  nationality?: string;
+  weight_class?: string;
+}
+
 // Cache for RapidAPI event data
 const rapidApiCache: Map<string, RapidApiFight[]> = new Map();
+const balldontlieCache: Map<string, BalldontlieFighter | null> = new Map();
 
 async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Promise<RapidApiFight[]> {
   // Format date as "February_28_2026"
@@ -86,6 +98,78 @@ async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Pro
     console.error(`[RAPIDAPI] Error fetching ${formattedDate}:`, error);
     return [];
   }
+}
+
+// Rate limiter for Balldontlie (5 req/min = 1 every 12 seconds)
+let lastBalldontlieCall = 0;
+const BALLDONTLIE_RATE_LIMIT_MS = 12500; // 12.5 seconds between calls
+
+async function fetchBalldontlieFighter(fighterName: string, apiKey: string): Promise<BalldontlieFighter | null> {
+  const cacheKey = fighterName.toLowerCase();
+  if (balldontlieCache.has(cacheKey)) {
+    return balldontlieCache.get(cacheKey) || null;
+  }
+
+  // Respect rate limit
+  const now = Date.now();
+  const timeSinceLastCall = now - lastBalldontlieCall;
+  if (timeSinceLastCall < BALLDONTLIE_RATE_LIMIT_MS) {
+    const waitTime = BALLDONTLIE_RATE_LIMIT_MS - timeSinceLastCall;
+    console.log(`[BALLDONTLIE] Rate limiting, waiting ${waitTime}ms...`);
+    await new Promise(resolve => setTimeout(resolve, waitTime));
+  }
+  lastBalldontlieCall = Date.now();
+
+  try {
+    const encodedName = encodeURIComponent(fighterName);
+    const response = await fetch(`https://api.balldontlie.io/mma/v1/fighters?search=${encodedName}`, {
+      headers: {
+        'Authorization': apiKey
+      }
+    });
+
+    if (response.status === 429) {
+      console.log(`[BALLDONTLIE] Rate limited for ${fighterName}, skipping...`);
+      return null; // Don't cache 429 errors
+    }
+
+    if (!response.ok) {
+      console.log(`[BALLDONTLIE] No data for ${fighterName}: ${response.status}`);
+      balldontlieCache.set(cacheKey, null);
+      return null;
+    }
+
+    const data = await response.json();
+    const fighters = data.data || [];
+    
+    if (fighters.length === 0) {
+      console.log(`[BALLDONTLIE] No fighters found for ${fighterName}`);
+      balldontlieCache.set(cacheKey, null);
+      return null;
+    }
+
+    // Find best match
+    const normalizedSearch = fighterName.toLowerCase().trim();
+    const match = fighters.find((f: BalldontlieFighter) => 
+      f.name?.toLowerCase().trim() === normalizedSearch ||
+      f.name?.toLowerCase().includes(normalizedSearch) ||
+      normalizedSearch.includes(f.name?.toLowerCase() || '')
+    ) || fighters[0];
+
+    console.log(`[BALLDONTLIE] Found: "${fighterName}" -> "${match.name}" (${match.record})`);
+    balldontlieCache.set(cacheKey, match);
+    return match;
+  } catch (error) {
+    console.error(`[BALLDONTLIE] Error fetching ${fighterName}:`, error);
+    balldontlieCache.set(cacheKey, null);
+    return null;
+  }
+}
+
+function parseBalldontlieRecord(record: string | undefined): { wins: number; losses: number; draws: number } {
+  if (!record) return { wins: 0, losses: 0, draws: 0 };
+  const parts = record.split('-').map(p => parseInt(p, 10) || 0);
+  return { wins: parts[0] || 0, losses: parts[1] || 0, draws: parts[2] || 0 };
 }
 
 function parseIntSafe(value: string | undefined): number {
@@ -202,13 +286,14 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  console.log('[SYNC] Starting MMA sync with RapidAPI enrichment...');
+  console.log('[SYNC] Starting MMA sync with multi-source enrichment...');
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const oddsApiKey = Deno.env.get('THE_ODDS_API_KEY');
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
+    const balldontlieKey = Deno.env.get('BALLDONTLIE_API_KEY');
 
     if (!oddsApiKey) {
       console.log('[SYNC] Missing THE_ODDS_API_KEY');
@@ -219,9 +304,10 @@ Deno.serve(async (req) => {
 
     console.log('[SYNC] API keys found, creating client...');
     console.log(`[SYNC] RapidAPI key: ${rapidApiKey ? rapidApiKey.substring(0, 8) + '...' : 'MISSING'}`);
+    console.log(`[SYNC] Balldontlie key: ${balldontlieKey ? balldontlieKey.substring(0, 8) + '...' : 'MISSING'}`);
     
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched_rapidapi: 0, enriched_local: 0 };
+    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched_rapidapi: 0, enriched_balldontlie: 0, enriched_local: 0 };
 
     console.log('[SYNC] Fetching from The Odds API...');
     
@@ -310,6 +396,48 @@ Deno.serve(async (req) => {
             f2Source = 'rapidapi-mma-stats';
             f2Confidence = 'HIGH';
             results.enriched_rapidapi++;
+          }
+        }
+
+        // Try Balldontlie API as second source
+        if (!f1Stats && balldontlieKey) {
+          const f1Balldontlie = await fetchBalldontlieFighter(f1Name, balldontlieKey);
+          if (f1Balldontlie && f1Balldontlie.record) {
+            const parsed = parseBalldontlieRecord(f1Balldontlie.record);
+            f1Stats = {
+              wins: parsed.wins,
+              losses: parsed.losses,
+              draws: parsed.draws,
+              wins_ko: 0, wins_sub: 0, wins_dec: 0,
+              losses_ko: 0, losses_sub: 0, losses_dec: 0,
+              streak: 0,
+              stance: f1Balldontlie.stance || null,
+              age: null,
+              record: f1Balldontlie.record
+            };
+            f1Source = 'balldontlie-mma';
+            f1Confidence = 'MEDIUM';
+            results.enriched_balldontlie++;
+          }
+        }
+        if (!f2Stats && balldontlieKey) {
+          const f2Balldontlie = await fetchBalldontlieFighter(f2Name, balldontlieKey);
+          if (f2Balldontlie && f2Balldontlie.record) {
+            const parsed = parseBalldontlieRecord(f2Balldontlie.record);
+            f2Stats = {
+              wins: parsed.wins,
+              losses: parsed.losses,
+              draws: parsed.draws,
+              wins_ko: 0, wins_sub: 0, wins_dec: 0,
+              losses_ko: 0, losses_sub: 0, losses_dec: 0,
+              streak: 0,
+              stance: f2Balldontlie.stance || null,
+              age: null,
+              record: f2Balldontlie.record
+            };
+            f2Source = 'balldontlie-mma';
+            f2Confidence = 'MEDIUM';
+            results.enriched_balldontlie++;
           }
         }
 
@@ -437,13 +565,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    const totalEnriched = results.enriched_rapidapi + results.enriched_local;
+    const totalEnriched = results.enriched_rapidapi + results.enriched_balldontlie + results.enriched_local;
     console.log(`[SYNC] Complete! ${JSON.stringify(results)}`);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        message: `Synced: ${results.events} events, ${results.fights} fights, ${totalEnriched} enriched (${results.enriched_rapidapi} RapidAPI, ${results.enriched_local} local)`, 
+        message: `Synced: ${results.events} events, ${results.fights} fights, ${totalEnriched} enriched (${results.enriched_rapidapi} RapidAPI, ${results.enriched_balldontlie} Balldontlie, ${results.enriched_local} local)`, 
         results 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
