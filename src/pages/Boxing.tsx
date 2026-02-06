@@ -2,8 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Shield, Brain, DollarSign, Flame, RefreshCw, Database } from 'lucide-react';
 import { CIEAnalysisPanel } from '@/components/CIEAnalysisPanel';
 import { MarketEnginePanel } from '@/components/MarketEnginePanel';
+import { InfernoDecision } from '@/components/InfernoDecision';
+import { DefensiveDayBanner } from '@/components/DefensiveDayBanner';
+import { WhyDiscarded } from '@/components/WhyDiscarded';
 import { FightsControls, type FightFiltersState } from '@/components/FightsControls';
 import { useFightsData, useSyncBoxingData } from '@/hooks/useFightsData';
+import { useDefensiveDay, useUserRisk, calculateFightDecision } from '@/hooks/useDecisionSystem';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -15,11 +19,17 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
   const { data: fights, isLoading, refetch } = useFightsData('boxing');
   const { fullSync } = useSyncBoxingData();
   const [syncing, setSyncing] = useState(false);
+  
+  // Decision system hooks
+  const { data: defensiveDay } = useDefensiveDay();
+  const { riskState, warning: riskWarning, isBlocked: riskBlocked } = useUserRisk();
 
   const handleSync = async () => {
     setSyncing(true);
     try {
       await fullSync();
+      const { supabase } = await import('@/integrations/supabase/client');
+      await supabase.functions.invoke('generate-system-decisions');
       await refetch();
     } catch (e) {
       console.error('Sync error:', e);
@@ -27,16 +37,34 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
     setSyncing(false);
   };
 
+  // Calculate decisions for each fight
+  const fightsWithDecisions = useMemo(() => {
+    return (fights || []).map(fight => {
+      const decision = calculateFightDecision(
+        fight.combat_read,
+        fight.market_evaluation,
+        riskState.riskScore
+      );
+      return { ...fight, systemDecision: decision };
+    });
+  }, [fights, riskState.riskScore]);
+
   const marketPicks = useMemo(() => {
-    return (fights || []).filter(f => 
-      f.market_evaluation?.bet_allowed &&
-      (f.market_evaluation?.pick_type === 'VALUE_PLAY' || f.market_evaluation?.pick_type === 'KILL_SHOT')
+    return fightsWithDecisions.filter(f => 
+      f.systemDecision.decision === 'APOSTAR'
     );
-  }, [fights]);
+  }, [fightsWithDecisions]);
 
   const killShots = marketPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
   const valuePlays = marketPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
   const hasMarketPicks = marketPicks.length > 0;
+
+  // Check if defensive day
+  const isDefensiveDay = (() => {
+    if (!defensiveDay) return !hasMarketPicks;
+    if ('is_defensive' in defensiveDay) return defensiveDay.is_defensive;
+    return !hasMarketPicks;
+  })();
 
   const [filters, setFilters] = useState<FightFiltersState>({
     weightClass: 'ALL',
@@ -58,7 +86,7 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
     const fromTs = filters.from ? new Date(filters.from).getTime() : null;
     const toTs = filters.to ? new Date(filters.to).getTime() + 24 * 60 * 60 * 1000 - 1 : null;
 
-    return (fights || []).filter(f => {
+    return fightsWithDecisions.filter(f => {
       if (filters.weightClass !== 'ALL') {
         if ((f.weight_class || '') !== filters.weightClass) return false;
       }
@@ -67,15 +95,14 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
       if (fromTs !== null && eventDate !== null && eventDate < fromTs) return false;
       if (toTs !== null && eventDate !== null && eventDate > toTs) return false;
 
-      const me = f.market_evaluation;
-      if (filters.pick === 'KILL_SHOT' && me?.pick_type !== 'KILL_SHOT') return false;
-      if (filters.pick === 'VALUE_PLAY' && me?.pick_type !== 'VALUE_PLAY') return false;
-      if (filters.pick === 'BETTABLE' && !me?.bet_allowed) return false;
-      if (filters.pick === 'NO_MARKET' && me?.block_reason !== 'NO_MARKET') return false;
+      if (filters.pick === 'KILL_SHOT' && f.market_evaluation?.pick_type !== 'KILL_SHOT') return false;
+      if (filters.pick === 'VALUE_PLAY' && f.market_evaluation?.pick_type !== 'VALUE_PLAY') return false;
+      if (filters.pick === 'BETTABLE' && f.systemDecision.decision !== 'APOSTAR') return false;
+      if (filters.pick === 'NO_MARKET' && f.market_evaluation?.block_reason !== 'NO_MARKET') return false;
 
       return true;
     });
-  }, [fights, filters]);
+  }, [fightsWithDecisions, filters]);
 
   useEffect(() => {
     if (!filteredFights.length) {
@@ -116,6 +143,14 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
 
   return (
     <div className="min-h-screen pb-12">
+      {/* Defensive Day Banner */}
+      {isDefensiveDay && (
+        <DefensiveDayBanner 
+          reason={defensiveDay && 'reason' in defensiveDay ? defensiveDay.reason || 'No hay picks con edge válido' : 'No hay picks con edge válido'}
+          severity={riskBlocked ? 'critical' : 'normal'}
+        />
+      )}
+
       {/* Hero Header */}
       <div className="relative border-b border-border bg-gradient-to-b from-muted/50 to-background">
         <div className="container py-8">
@@ -144,7 +179,7 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
               <Database className="w-4 h-4 text-muted-foreground" />
               <span className="text-muted-foreground">{fights?.length || 0} Combates</span>
             </div>
-            {hasMarketPicks && (
+            {hasMarketPicks && !isDefensiveDay && (
               <>
                 {valuePlays.length > 0 && (
                   <div className="flex items-center gap-2">
@@ -197,8 +232,9 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
             <div className="space-y-6">
               {filteredFights.map((fight) => {
                 const isActive = fight.id === activeFightId;
-                const showMarket =
-                  !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
+                const showMarket = !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
+                const decision = fight.systemDecision;
+                const showBetCTA = decision.showBetCTA && !isDefensiveDay && !riskBlocked;
 
                 return (
                   <div
@@ -221,7 +257,25 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
                     </div>
 
                     <div className="p-4 space-y-4">
-                      {/* CIE Analysis - Always visible, expandible & auditable */}
+                      {/* DECISIÓN INFERNO */}
+                      <InfernoDecision
+                        decision={decision.decision}
+                        reason={decision.reason}
+                        reasons={decision.reasons}
+                        discardedReasons={decision.discardedReasons}
+                        marketTrap={decision.marketTrap}
+                        fighterName={showBetCTA ? fight.combat_read?.predicted_winner_name : undefined}
+                      />
+
+                      {/* Why Discarded */}
+                      {decision.decision === 'NO_TOCAR' && decision.discardedReasons.length > 0 && (
+                        <WhyDiscarded 
+                          reasons={decision.discardedReasons}
+                          fighterName={fight.fighter1_name}
+                        />
+                      )}
+
+                      {/* CIE Analysis */}
                       {fight.combat_read && fight.fighter1 && fight.fighter2 ? (
                         <CIEAnalysisPanel
                           fighter1={fight.fighter1}
@@ -260,12 +314,12 @@ export function BoxingPage({ adminMode }: BoxingPageProps) {
                         </div>
                       )}
 
-                      {/* Market Engine - Sección separada (solo si hay mercado) */}
-                      {showMarket && fight.market_evaluation && (
+                      {/* Market Engine */}
+                      {showMarket && fight.market_evaluation && decision.decision !== 'NO_TOCAR' && (
                         <MarketEnginePanel
                           pickType={fight.market_evaluation.pick_type as any}
-                          betAllowed={fight.market_evaluation.bet_allowed}
-                          blockReason={fight.market_evaluation.block_reason || undefined}
+                          betAllowed={decision.showBetCTA && !isDefensiveDay}
+                          blockReason={!showBetCTA ? (decision.reason || undefined) : undefined}
                           ourProbability={fight.market_evaluation.our_probability || undefined}
                           impliedProbability={fight.market_evaluation.implied_probability || undefined}
                           bestOdds={fight.market_evaluation.best_odds || undefined}

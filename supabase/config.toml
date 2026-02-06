@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.generate-market-evaluations]
 verify_jwt = false
+
+[functions.generate-system-decisions]
+verify_jwt = false
