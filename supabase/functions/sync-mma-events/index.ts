@@ -45,43 +45,33 @@ interface RapidApiFight {
   [key: string]: RapidApiFighter | undefined;
 }
 
-interface BalldontlieFighter {
-  id?: number;
-  name?: string;
-  record?: string;
-  stance?: string;
-  reach?: string;
-  height?: string;
-  nationality?: string;
-  weight_class?: string;
-}
-
 // Cache for RapidAPI event data
 const rapidApiCache: Map<string, RapidApiFight[]> = new Map();
-const balldontlieCache: Map<string, BalldontlieFighter | null> = new Map();
 
 async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Promise<RapidApiFight[]> {
-  // Format date as "February_28_2026"
   const date = new Date(dateKey);
   const monthNames = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"];
   const formattedDate = `${monthNames[date.getMonth()]}_${date.getDate()}_${date.getFullYear()}`;
   
-  const cacheKey = formattedDate;
-  if (rapidApiCache.has(cacheKey)) {
-    console.log(`[RAPIDAPI] Using cached data for ${formattedDate}`);
-    return rapidApiCache.get(cacheKey)!;
+  if (rapidApiCache.has(formattedDate)) {
+    return rapidApiCache.get(formattedDate)!;
   }
 
   console.log(`[RAPIDAPI] Fetching data for ${formattedDate}...`);
   
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    
     const response = await fetch(`https://mma-stats.p.rapidapi.com/${formattedDate}`, {
       headers: {
         'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
         'x-rapidapi-key': rapidApiKey
-      }
+      },
+      signal: controller.signal
     });
+    clearTimeout(timeout);
 
     if (!response.ok) {
       console.log(`[RAPIDAPI] No data for ${formattedDate}: ${response.status}`);
@@ -89,87 +79,13 @@ async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Pro
     }
 
     const data = await response.json();
-    console.log(`[RAPIDAPI] Got ${Array.isArray(data) ? data.length : 0} fights for ${formattedDate}`);
-    
     const fights = Array.isArray(data) ? data : [];
-    rapidApiCache.set(cacheKey, fights);
+    rapidApiCache.set(formattedDate, fights);
     return fights;
   } catch (error) {
-    console.error(`[RAPIDAPI] Error fetching ${formattedDate}:`, error);
+    console.error(`[RAPIDAPI] Error:`, error);
     return [];
   }
-}
-
-// Rate limiter for Balldontlie (5 req/min = 1 every 12 seconds)
-let lastBalldontlieCall = 0;
-const BALLDONTLIE_RATE_LIMIT_MS = 12500; // 12.5 seconds between calls
-
-async function fetchBalldontlieFighter(fighterName: string, apiKey: string): Promise<BalldontlieFighter | null> {
-  const cacheKey = fighterName.toLowerCase();
-  if (balldontlieCache.has(cacheKey)) {
-    return balldontlieCache.get(cacheKey) || null;
-  }
-
-  // Respect rate limit
-  const now = Date.now();
-  const timeSinceLastCall = now - lastBalldontlieCall;
-  if (timeSinceLastCall < BALLDONTLIE_RATE_LIMIT_MS) {
-    const waitTime = BALLDONTLIE_RATE_LIMIT_MS - timeSinceLastCall;
-    console.log(`[BALLDONTLIE] Rate limiting, waiting ${waitTime}ms...`);
-    await new Promise(resolve => setTimeout(resolve, waitTime));
-  }
-  lastBalldontlieCall = Date.now();
-
-  try {
-    const encodedName = encodeURIComponent(fighterName);
-    const response = await fetch(`https://api.balldontlie.io/mma/v1/fighters?search=${encodedName}`, {
-      headers: {
-        'Authorization': apiKey
-      }
-    });
-
-    if (response.status === 429) {
-      console.log(`[BALLDONTLIE] Rate limited for ${fighterName}, skipping...`);
-      return null; // Don't cache 429 errors
-    }
-
-    if (!response.ok) {
-      console.log(`[BALLDONTLIE] No data for ${fighterName}: ${response.status}`);
-      balldontlieCache.set(cacheKey, null);
-      return null;
-    }
-
-    const data = await response.json();
-    const fighters = data.data || [];
-    
-    if (fighters.length === 0) {
-      console.log(`[BALLDONTLIE] No fighters found for ${fighterName}`);
-      balldontlieCache.set(cacheKey, null);
-      return null;
-    }
-
-    // Find best match
-    const normalizedSearch = fighterName.toLowerCase().trim();
-    const match = fighters.find((f: BalldontlieFighter) => 
-      f.name?.toLowerCase().trim() === normalizedSearch ||
-      f.name?.toLowerCase().includes(normalizedSearch) ||
-      normalizedSearch.includes(f.name?.toLowerCase() || '')
-    ) || fighters[0];
-
-    console.log(`[BALLDONTLIE] Found: "${fighterName}" -> "${match.name}" (${match.record})`);
-    balldontlieCache.set(cacheKey, match);
-    return match;
-  } catch (error) {
-    console.error(`[BALLDONTLIE] Error fetching ${fighterName}:`, error);
-    balldontlieCache.set(cacheKey, null);
-    return null;
-  }
-}
-
-function parseBalldontlieRecord(record: string | undefined): { wins: number; losses: number; draws: number } {
-  if (!record) return { wins: 0, losses: 0, draws: 0 };
-  const parts = record.split('-').map(p => parseInt(p, 10) || 0);
-  return { wins: parts[0] || 0, losses: parts[1] || 0, draws: parts[2] || 0 };
 }
 
 function parseIntSafe(value: string | undefined): number {
@@ -182,24 +98,19 @@ function findFighterInRapidApiData(fighterName: string, rapidApiData: RapidApiFi
   const normalizedName = fighterName.toLowerCase().trim();
   
   for (const fight of rapidApiData) {
-    // Check Fighter1 and Fighter2 properties
     for (const key of Object.keys(fight)) {
       const fighter = fight[key];
       if (fighter && typeof fighter === 'object' && fighter.Name) {
         const apiName = fighter.Name.toLowerCase().trim();
-        // Match by exact name or partial match
         if (apiName === normalizedName || 
             apiName.includes(normalizedName) || 
             normalizedName.includes(apiName) ||
-            // Match last name
             apiName.split(' ').pop() === normalizedName.split(' ').pop()) {
-          console.log(`[RAPIDAPI] Found match: "${fighterName}" -> "${fighter.Name}"`);
           return fighter;
         }
       }
     }
   }
-  
   return null;
 }
 
@@ -216,7 +127,6 @@ function extractFighterStats(fighter: RapidApiFighter) {
   const age = parseIntSafe(fighter.Age);
   const stance = fighter.Stance || null;
   
-  // Calculate streak
   const winStreak = parseIntSafe(fighter["Current Win Streak"]);
   const loseStreak = parseIntSafe(fighter["Current Lose Streak"]);
   const streak = winStreak > 0 ? winStreak : (loseStreak > 0 ? -loseStreak : 0);
@@ -232,7 +142,7 @@ function extractFighterStats(fighter: RapidApiFighter) {
   };
 }
 
-// Fallback local database for top fighters
+// Local database for top fighters (instant, no API calls)
 const FIGHTERS: Record<string, [number,number,number,number,number,number,number,number,number,number,string?]> = {
   "alex pereira":[12,2,0,10,0,2,0,0,2,8,"Orthodox"],
   "magomed ankalaev":[19,1,1,10,1,8,1,0,0,13],
@@ -265,6 +175,33 @@ const FIGHTERS: Record<string, [number,number,number,number,number,number,number
   "reinier de ridder":[18,2,0,3,14,1,1,0,1,1],
   "kayla harrison":[18,1,0,3,6,9,0,0,1,3],
   "valentina shevchenko":[23,4,0,8,7,8,0,0,4,-1],
+  "amanda nunes":[23,5,0,14,4,5,1,1,3,-1],
+  "conor mcgregor":[22,6,0,19,1,2,4,1,1,-2,"Southpaw"],
+  "nate diaz":[21,13,0,5,11,5,3,3,7,-1,"Southpaw"],
+  "jorge masvidal":[35,17,0,16,2,17,4,2,11,-3],
+  "kamaru usman":[20,4,0,9,1,10,2,0,2,-2],
+  "colby covington":[17,4,0,4,1,12,0,1,3,-2],
+  "petr yan":[17,5,0,7,0,10,1,0,4,-1],
+  "aljamain sterling":[24,3,0,3,8,13,2,0,1,2],
+  "henry cejudo":[16,3,0,6,4,6,1,0,2,-1],
+  "deiveson figueiredo":[24,3,1,11,7,6,1,0,2,1],
+  "brandon moreno":[21,7,2,8,8,5,1,0,6,-1],
+  "francis ngannou":[17,3,0,12,4,1,2,0,1,-1],
+  "stipe miocic":[20,4,0,15,0,5,4,0,0,-2],
+  "daniel cormier":[22,3,0,10,5,7,2,0,1,-1],
+  "khabib nurmagomedov":[29,0,0,8,11,10,0,0,0,13],
+  "rose namajunas":[12,6,0,5,3,4,2,1,3,-1,"Southpaw"],
+  "joanna jedrzejczyk":[16,5,0,2,3,11,3,0,2,-1],
+  "jessica andrade":[25,12,0,8,9,8,3,2,7,1],
+  "rob wilkinson":[18,3,0,8,7,3,1,1,1,2],
+  "luke trainer":[10,1,0,5,4,1,0,1,0,5],
+  "errol zimmerman":[35,12,0,28,0,7,8,0,4,-1],
+  "haider khan":[8,2,0,4,3,1,1,0,1,2],
+  "jhony gregory":[12,4,0,5,5,2,2,1,1,1],
+  "mackenzie stiller":[5,1,0,2,2,1,0,1,0,2],
+  "christian echols":[7,2,0,3,3,1,1,0,1,3],
+  "shamil musaev":[18,0,0,6,7,5,0,0,0,18],
+  "ramazan kuramagomedov":[14,0,0,3,3,8,0,0,0,14],
 };
 
 function getLocalFighterData(name: string) {
@@ -286,76 +223,115 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  console.log('[SYNC] Starting MMA sync with multi-source enrichment...');
+  const startTime = Date.now();
+  console.log('[SYNC] Starting FAST MMA sync...');
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const oddsApiKey = Deno.env.get('THE_ODDS_API_KEY');
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
-    const balldontlieKey = Deno.env.get('BALLDONTLIE_API_KEY');
 
     if (!oddsApiKey) {
-      console.log('[SYNC] Missing THE_ODDS_API_KEY');
       return new Response(JSON.stringify({ success: false, error: 'Missing THE_ODDS_API_KEY' }), { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 
       });
     }
 
-    console.log('[SYNC] API keys found, creating client...');
-    console.log(`[SYNC] RapidAPI key: ${rapidApiKey ? rapidApiKey.substring(0, 8) + '...' : 'MISSING'}`);
-    console.log(`[SYNC] Balldontlie key: ${balldontlieKey ? balldontlieKey.substring(0, 8) + '...' : 'MISSING'}`);
-    
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched_rapidapi: 0, enriched_balldontlie: 0, enriched_local: 0 };
+    const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched: 0 };
 
-    console.log('[SYNC] Fetching from The Odds API...');
+    // Fetch events with timeout
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
     
     const mmaResponse = await fetch(
-      `https://api.the-odds-api.com/v4/sports/mma_mixed_martial_arts/odds?apiKey=${oddsApiKey}&regions=us&markets=h2h&oddsFormat=american`
+      `https://api.the-odds-api.com/v4/sports/mma_mixed_martial_arts/odds?apiKey=${oddsApiKey}&regions=us&markets=h2h&oddsFormat=american`,
+      { signal: controller.signal }
     );
+    clearTimeout(timeout);
 
     if (!mmaResponse.ok) {
-      const errText = await mmaResponse.text();
-      console.log(`[SYNC] Odds API error: ${mmaResponse.status} - ${errText}`);
       return new Response(JSON.stringify({ success: false, error: `Odds API: ${mmaResponse.status}` }), { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 502 
       });
     }
 
     const mmaEvents: OddsApiEvent[] = await mmaResponse.json();
-    console.log(`[SYNC] Got ${mmaEvents.length} events from Odds API`);
+    console.log(`[SYNC] Got ${mmaEvents.length} events`);
 
-    // Group events by date for efficient RapidAPI calls
-    const eventsByDate: Map<string, OddsApiEvent[]> = new Map();
-    for (const event of mmaEvents.slice(0, 10)) { // Process first 10 events
-      const dateKey = event.commence_time.split('T')[0];
-      if (!eventsByDate.has(dateKey)) {
-        eventsByDate.set(dateKey, []);
-      }
-      eventsByDate.get(dateKey)!.push(event);
-    }
-
-    // Pre-fetch RapidAPI data for all dates
+    // FAST PROCESSING: Limit to 15 events max, skip slow APIs
+    const MAX_EVENTS = 15;
+    const eventsToProcess = mmaEvents.slice(0, MAX_EVENTS);
+    
+    // Group by date for RapidAPI batch fetch
+    const dateSet = new Set<string>();
+    eventsToProcess.forEach(e => dateSet.add(e.commence_time.split('T')[0]));
+    
+    // Pre-fetch RapidAPI data (fast, no rate limiting)
     const rapidApiDataByDate: Map<string, RapidApiFight[]> = new Map();
     if (rapidApiKey) {
-      for (const dateKey of eventsByDate.keys()) {
+      for (const dateKey of dateSet) {
         const data = await fetchRapidApiEventData(dateKey, rapidApiKey);
         rapidApiDataByDate.set(dateKey, data);
       }
     }
 
-    for (const [dateKey, events] of eventsByDate) {
-      const rapidApiData = rapidApiDataByDate.get(dateKey) || [];
+    // Process all events in parallel batches
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < eventsToProcess.length; i += BATCH_SIZE) {
+      const batch = eventsToProcess.slice(i, i + BATCH_SIZE);
       
-      for (const event of events) {
+      await Promise.all(batch.map(async (event) => {
+        const dateKey = event.commence_time.split('T')[0];
         const f1Name = event.home_team;
         const f2Name = event.away_team;
+        const rapidApiData = rapidApiDataByDate.get(dateKey) || [];
 
-        console.log(`[SYNC] Processing: ${f1Name} vs ${f2Name}`);
+        // Get fighter stats (priority: RapidAPI -> Local DB -> Empty)
+        let f1Stats = null, f2Stats = null;
+        let f1Source = 'the-odds-api', f2Source = 'the-odds-api';
+        let f1Confidence = 'LOW', f2Confidence = 'LOW';
+
+        // Try RapidAPI (already fetched, instant)
+        const f1RapidApi = findFighterInRapidApiData(f1Name, rapidApiData);
+        const f2RapidApi = findFighterInRapidApiData(f2Name, rapidApiData);
+        
+        if (f1RapidApi) {
+          f1Stats = extractFighterStats(f1RapidApi);
+          f1Source = 'rapidapi-mma-stats';
+          f1Confidence = 'HIGH';
+          results.enriched++;
+        }
+        if (f2RapidApi) {
+          f2Stats = extractFighterStats(f2RapidApi);
+          f2Source = 'rapidapi-mma-stats';
+          f2Confidence = 'HIGH';
+          results.enriched++;
+        }
+
+        // Fallback to local database (instant)
+        if (!f1Stats) {
+          const local = getLocalFighterData(f1Name);
+          if (local) {
+            f1Stats = local;
+            f1Source = 'local-database';
+            f1Confidence = 'HIGH';
+            results.enriched++;
+          }
+        }
+        if (!f2Stats) {
+          const local = getLocalFighterData(f2Name);
+          if (local) {
+            f2Stats = local;
+            f2Source = 'local-database';
+            f2Confidence = 'HIGH';
+            results.enriched++;
+          }
+        }
 
         // Upsert event
-        const { data: eventData, error: eventError } = await supabase
+        const { data: eventData } = await supabase
           .from('events')
           .upsert({
             external_id: `mma_${dateKey}`,
@@ -369,102 +345,12 @@ Deno.serve(async (req) => {
           .select()
           .single();
 
-        if (eventError) continue;
+        if (!eventData) return;
         results.events++;
 
-        // Try RapidAPI first, then fallback to local database
-        let f1Stats = null;
-        let f2Stats = null;
-        let f1Source = 'the-odds-api';
-        let f2Source = 'the-odds-api';
-        let f1Confidence = 'LOW';
-        let f2Confidence = 'LOW';
-
-        // Try RapidAPI enrichment
-        if (rapidApiKey && rapidApiData.length > 0) {
-          const f1RapidApi = findFighterInRapidApiData(f1Name, rapidApiData);
-          const f2RapidApi = findFighterInRapidApiData(f2Name, rapidApiData);
-
-          if (f1RapidApi) {
-            f1Stats = extractFighterStats(f1RapidApi);
-            f1Source = 'rapidapi-mma-stats';
-            f1Confidence = 'HIGH';
-            results.enriched_rapidapi++;
-          }
-          if (f2RapidApi) {
-            f2Stats = extractFighterStats(f2RapidApi);
-            f2Source = 'rapidapi-mma-stats';
-            f2Confidence = 'HIGH';
-            results.enriched_rapidapi++;
-          }
-        }
-
-        // Try Balldontlie API as second source
-        if (!f1Stats && balldontlieKey) {
-          const f1Balldontlie = await fetchBalldontlieFighter(f1Name, balldontlieKey);
-          if (f1Balldontlie && f1Balldontlie.record) {
-            const parsed = parseBalldontlieRecord(f1Balldontlie.record);
-            f1Stats = {
-              wins: parsed.wins,
-              losses: parsed.losses,
-              draws: parsed.draws,
-              wins_ko: 0, wins_sub: 0, wins_dec: 0,
-              losses_ko: 0, losses_sub: 0, losses_dec: 0,
-              streak: 0,
-              stance: f1Balldontlie.stance || null,
-              age: null,
-              record: f1Balldontlie.record
-            };
-            f1Source = 'balldontlie-mma';
-            f1Confidence = 'MEDIUM';
-            results.enriched_balldontlie++;
-          }
-        }
-        if (!f2Stats && balldontlieKey) {
-          const f2Balldontlie = await fetchBalldontlieFighter(f2Name, balldontlieKey);
-          if (f2Balldontlie && f2Balldontlie.record) {
-            const parsed = parseBalldontlieRecord(f2Balldontlie.record);
-            f2Stats = {
-              wins: parsed.wins,
-              losses: parsed.losses,
-              draws: parsed.draws,
-              wins_ko: 0, wins_sub: 0, wins_dec: 0,
-              losses_ko: 0, losses_sub: 0, losses_dec: 0,
-              streak: 0,
-              stance: f2Balldontlie.stance || null,
-              age: null,
-              record: f2Balldontlie.record
-            };
-            f2Source = 'balldontlie-mma';
-            f2Confidence = 'MEDIUM';
-            results.enriched_balldontlie++;
-          }
-        }
-
-        // Fallback to local database
-        if (!f1Stats) {
-          const localData = getLocalFighterData(f1Name);
-          if (localData) {
-            f1Stats = localData;
-            f1Source = 'local-database';
-            f1Confidence = 'HIGH';
-            results.enriched_local++;
-          }
-        }
-        if (!f2Stats) {
-          const localData = getLocalFighterData(f2Name);
-          if (localData) {
-            f2Stats = localData;
-            f2Source = 'local-database';
-            f2Confidence = 'HIGH';
-            results.enriched_local++;
-          }
-        }
-
         // Upsert fighters
-        const { data: f1Data } = await supabase
-          .from('fighters')
-          .upsert({
+        const [f1Result, f2Result] = await Promise.all([
+          supabase.from('fighters').upsert({
             external_id: `fighter_${f1Name.toLowerCase().replace(/\s/g, '_')}`,
             name: f1Name,
             sport: 'ufc',
@@ -483,13 +369,9 @@ Deno.serve(async (req) => {
             data_source: f1Source,
             data_confidence: f1Confidence,
             last_synced_at: new Date().toISOString()
-          }, { onConflict: 'external_id' })
-          .select()
-          .single();
-
-        const { data: f2Data } = await supabase
-          .from('fighters')
-          .upsert({
+          }, { onConflict: 'external_id' }).select().single(),
+          
+          supabase.from('fighters').upsert({
             external_id: `fighter_${f2Name.toLowerCase().replace(/\s/g, '_')}`,
             name: f2Name,
             sport: 'ufc',
@@ -508,21 +390,22 @@ Deno.serve(async (req) => {
             data_source: f2Source,
             data_confidence: f2Confidence,
             last_synced_at: new Date().toISOString()
-          }, { onConflict: 'external_id' })
-          .select()
-          .single();
+          }, { onConflict: 'external_id' }).select().single()
+        ]);
 
-        if (f1Data) results.fighters++;
-        if (f2Data) results.fighters++;
+        const f1Data = f1Result.data;
+        const f2Data = f2Result.data;
+        if (!f1Data || !f2Data) return;
+        results.fighters += 2;
 
         // Upsert fight
-        const { data: fightData, error: fightError } = await supabase
+        const { data: fightData } = await supabase
           .from('fights')
           .upsert({
             external_id: event.id,
             event_id: eventData.id,
-            fighter1_id: f1Data?.id,
-            fighter2_id: f2Data?.id,
+            fighter1_id: f1Data.id,
+            fighter2_id: f2Data.id,
             fighter1_name: f1Name,
             fighter2_name: f2Name,
             status: 'scheduled',
@@ -532,56 +415,56 @@ Deno.serve(async (req) => {
           .select()
           .single();
 
-        if (fightError) {
-          console.error(`[SYNC] Fight error:`, fightError.message);
-          continue;
-        }
+        if (!fightData) return;
         results.fights++;
 
-        // Process bookmakers
-        const bookmakers = event.bookmakers.slice(0, 5);
-        for (const bookmaker of bookmakers) {
-          const h2hMarket = bookmaker.markets.find(m => m.key === 'h2h');
-          if (!h2hMarket) continue;
+        // Upsert odds (limit to 3 bookmakers)
+        const bookmakers = (event.bookmakers || []).slice(0, 3);
+        for (const bm of bookmakers) {
+          const h2h = bm.markets.find(m => m.key === 'h2h');
+          if (!h2h) continue;
 
-          const f1Odds = h2hMarket.outcomes.find(o => o.name === f1Name)?.price;
-          const f2Odds = h2hMarket.outcomes.find(o => o.name === f2Name)?.price;
+          const f1Outcome = h2h.outcomes.find(o => o.name === f1Name);
+          const f2Outcome = h2h.outcomes.find(o => o.name === f2Name);
 
-          if (f1Odds !== undefined && f2Odds !== undefined) {
+          if (f1Outcome && f2Outcome) {
             await supabase.from('odds').upsert({
               fight_id: fightData.id,
-              bookmaker: bookmaker.title,
-              bookmaker_key: bookmaker.key,
-              fighter1_odds: f1Odds,
-              fighter2_odds: f2Odds,
+              bookmaker: bm.title,
+              bookmaker_key: bm.key,
+              fighter1_odds: f1Outcome.price,
+              fighter2_odds: f2Outcome.price,
+              is_pinnacle: bm.key === 'pinnacle',
               market_type: 'h2h',
-              is_pinnacle: bookmaker.key === 'pinnacle',
-              last_update: bookmaker.last_update,
-              data_source: 'the-odds-api'
-            }, { onConflict: 'fight_id,bookmaker_key', ignoreDuplicates: false });
+              data_source: 'the-odds-api',
+              last_update: bm.last_update
+            }, { onConflict: 'fight_id,bookmaker' });
             results.odds++;
           }
         }
-      }
+      }));
     }
 
-    const totalEnriched = results.enriched_rapidapi + results.enriched_balldontlie + results.enriched_local;
-    console.log(`[SYNC] Complete! ${JSON.stringify(results)}`);
+    const duration = Date.now() - startTime;
+    console.log(`[SYNC] Completed in ${duration}ms:`, results);
 
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        message: `Synced: ${results.events} events, ${results.fights} fights, ${totalEnriched} enriched (${results.enriched_rapidapi} RapidAPI, ${results.enriched_balldontlie} Balldontlie, ${results.enriched_local} local)`, 
-        results 
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify({ 
+      success: true, 
+      ...results,
+      duration_ms: duration,
+      message: `Synced ${results.fights} fights in ${(duration/1000).toFixed(1)}s`
+    }), { 
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+    });
 
-  } catch (error: unknown) {
+  } catch (error) {
     console.error('[SYNC] Error:', error);
-    return new Response(
-      JSON.stringify({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-    );
+    return new Response(JSON.stringify({ 
+      success: false, 
+      error: error instanceof Error ? error.message : 'Unknown error' 
+    }), { 
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }, 
+      status: 500 
+    });
   }
 });
