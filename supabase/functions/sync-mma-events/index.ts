@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
     }
 
     console.log('[SYNC] API keys found, creating client...');
-    console.log(`[SYNC] RapidAPI key ${rapidApiKey ? 'present' : 'missing'}`);
+    console.log(`[SYNC] RapidAPI key: ${rapidApiKey ? rapidApiKey.substring(0, 8) + '...' : 'MISSING'}`);
     
     const supabase = createClient(supabaseUrl, supabaseKey);
     const results = { events: 0, fights: 0, odds: 0, fighters: 0, enriched_rapidapi: 0, enriched_local: 0 };
