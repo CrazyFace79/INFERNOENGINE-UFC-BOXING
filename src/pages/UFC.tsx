@@ -10,10 +10,12 @@ import { TrackRecordPanel } from '@/components/TrackRecordPanel';
 import { UserRiskMeter } from '@/components/UserRiskMeter';
 import { OwnerModeToggle } from '@/components/OwnerModeToggle';
 import { FightsControls, type FightFiltersState } from '@/components/FightsControls';
+import { CombinationsPanel } from '@/components/CombinationsPanel';
 import { useFightsData, useSyncData } from '@/hooks/useFightsData';
 import { useDefensiveDay, useUserRisk, useOwnerMode, calculateFightDecision } from '@/hooks/useDecisionSystem';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { generateOptimalCombinations, type CombinationPick } from '@/engines/combinationEngine';
 
 interface UFCPageProps {
   adminMode: boolean;
@@ -64,6 +66,27 @@ export function UFCPage({ adminMode }: UFCPageProps) {
   const killShots = marketPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
   const valuePlays = marketPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
   const hasMarketPicks = marketPicks.length > 0;
+
+  // Generate optimal combinations from qualifying picks
+  const combinationsData = useMemo(() => {
+    const qualifyingPicks: CombinationPick[] = fightsWithDecisions
+      .filter(f => f.systemDecision.decision === 'APOSTAR' && f.combat_read && f.market_evaluation)
+      .map(f => ({
+        fightId: f.id,
+        fighterName: f.combat_read!.predicted_winner_name,
+        odds: f.market_evaluation!.best_odds || 0,
+        cieScore: f.combat_read!.combat_score || 0,
+        edge: f.market_evaluation!.edge || 0,
+        ev: f.market_evaluation!.ev || 0,
+        confidence: (f.combat_read!.confidence || 0) / 100,
+        dataConfidence: (f.combat_read!.data_confidence as 'HIGH' | 'MEDIUM' | 'LOW') || 'LOW',
+        pickType: (f.market_evaluation!.pick_type as 'KILL_SHOT' | 'VALUE_PLAY') || 'VALUE_PLAY',
+        weightClass: f.weight_class || undefined,
+        eventName: f.event?.name || undefined,
+      }));
+    
+    return generateOptimalCombinations(qualifyingPicks);
+  }, [fightsWithDecisions]);
   
   // Check if defensive day - handle both API and fallback shapes
   const isDefensiveDay = (() => {
@@ -243,6 +266,11 @@ export function UFCPage({ adminMode }: UFCPageProps) {
       </div>
 
       <div className="container mt-8">
+        {/* Combinations Panel - Prominente arriba */}
+        {!isDefensiveDay && combinationsData.qualifyingPicks >= 2 && (
+          <CombinationsPanel data={combinationsData} className="mb-6" />
+        )}
+
         {/* Track Record & Risk Meter */}
         <div className="grid md:grid-cols-[1fr,300px] gap-4 mb-6">
           <TrackRecordPanel metrics={mockTrackRecord} />
