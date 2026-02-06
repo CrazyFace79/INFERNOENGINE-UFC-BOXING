@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      bet_history: {
+        Row: {
+          created_at: string
+          decision_id: string | null
+          event_date: string
+          event_id: string | null
+          fight_id: string
+          fighter_picked: string
+          id: string
+          odds_at_pick: number
+          pick_type: string
+          profit_loss: number | null
+          result: string | null
+          settled_at: string | null
+          sport: string
+          stake_units: number | null
+        }
+        Insert: {
+          created_at?: string
+          decision_id?: string | null
+          event_date: string
+          event_id?: string | null
+          fight_id: string
+          fighter_picked: string
+          id?: string
+          odds_at_pick: number
+          pick_type: string
+          profit_loss?: number | null
+          result?: string | null
+          settled_at?: string | null
+          sport: string
+          stake_units?: number | null
+        }
+        Update: {
+          created_at?: string
+          decision_id?: string | null
+          event_date?: string
+          event_id?: string | null
+          fight_id?: string
+          fighter_picked?: string
+          id?: string
+          odds_at_pick?: number
+          pick_type?: string
+          profit_loss?: number | null
+          result?: string | null
+          settled_at?: string | null
+          sport?: string
+          stake_units?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_history_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "system_decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       combat_reads: {
         Row: {
           algorithm_version: string | null
@@ -147,6 +206,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      defensive_days: {
+        Row: {
+          activated_at: string | null
+          created_at: string
+          date: string
+          global_risk_score: number | null
+          id: string
+          is_defensive: boolean
+          reason: string | null
+          valid_picks_count: number | null
+        }
+        Insert: {
+          activated_at?: string | null
+          created_at?: string
+          date?: string
+          global_risk_score?: number | null
+          id?: string
+          is_defensive?: boolean
+          reason?: string | null
+          valid_picks_count?: number | null
+        }
+        Update: {
+          activated_at?: string | null
+          created_at?: string
+          date?: string
+          global_risk_score?: number | null
+          id?: string
+          is_defensive?: boolean
+          reason?: string | null
+          valid_picks_count?: number | null
+        }
+        Relationships: []
       }
       events: {
         Row: {
@@ -501,6 +593,48 @@ export type Database = {
           },
         ]
       }
+      market_traps: {
+        Row: {
+          created_at: string
+          current_odds: number | null
+          data_points: Json | null
+          detected_at: string
+          explanation: string
+          fight_id: string
+          id: string
+          movement_percent: number | null
+          opening_odds: number | null
+          severity: string | null
+          trap_type: string
+        }
+        Insert: {
+          created_at?: string
+          current_odds?: number | null
+          data_points?: Json | null
+          detected_at?: string
+          explanation: string
+          fight_id: string
+          id?: string
+          movement_percent?: number | null
+          opening_odds?: number | null
+          severity?: string | null
+          trap_type: string
+        }
+        Update: {
+          created_at?: string
+          current_odds?: number | null
+          data_points?: Json | null
+          detected_at?: string
+          explanation?: string
+          fight_id?: string
+          id?: string
+          movement_percent?: number | null
+          opening_odds?: number | null
+          severity?: string | null
+          trap_type?: string
+        }
+        Relationships: []
+      }
       odds: {
         Row: {
           bookmaker: string
@@ -551,15 +685,259 @@ export type Database = {
           },
         ]
       }
+      system_decisions: {
+        Row: {
+          algorithm_version: string | null
+          calculated_at: string
+          cie_score: number | null
+          created_at: string
+          decision: Database["public"]["Enums"]["decision_state"]
+          decision_reason: string
+          decision_reasons: Json | null
+          discarded_reasons: Json | null
+          edge_post_market: number | null
+          event_id: string | null
+          fight_id: string
+          id: string
+          market_trap_detected: boolean | null
+          market_trap_reason: string | null
+          market_trap_type: string | null
+          odds_volatility: number | null
+        }
+        Insert: {
+          algorithm_version?: string | null
+          calculated_at?: string
+          cie_score?: number | null
+          created_at?: string
+          decision?: Database["public"]["Enums"]["decision_state"]
+          decision_reason: string
+          decision_reasons?: Json | null
+          discarded_reasons?: Json | null
+          edge_post_market?: number | null
+          event_id?: string | null
+          fight_id: string
+          id?: string
+          market_trap_detected?: boolean | null
+          market_trap_reason?: string | null
+          market_trap_type?: string | null
+          odds_volatility?: number | null
+        }
+        Update: {
+          algorithm_version?: string | null
+          calculated_at?: string
+          cie_score?: number | null
+          created_at?: string
+          decision?: Database["public"]["Enums"]["decision_state"]
+          decision_reason?: string
+          decision_reasons?: Json | null
+          discarded_reasons?: Json | null
+          edge_post_market?: number | null
+          event_id?: string | null
+          fight_id?: string
+          id?: string
+          market_trap_detected?: boolean | null
+          market_trap_reason?: string | null
+          market_trap_type?: string | null
+          odds_volatility?: number | null
+        }
+        Relationships: []
+      }
+      system_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: Json | null
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          ip_address: string | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: Json | null
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          ip_address?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      track_record: {
+        Row: {
+          calculated_at: string
+          created_at: string
+          events_skipped: number | null
+          events_total: number | null
+          id: string
+          losing_picks: number | null
+          max_drawdown: number | null
+          odds_range: string | null
+          period_end: string
+          period_start: string
+          period_type: string
+          pick_type: string | null
+          push_picks: number | null
+          roi: number | null
+          skip_rate: number | null
+          sport: string
+          total_picks: number | null
+          total_return: number | null
+          total_stake: number | null
+          winning_picks: number | null
+          yield: number | null
+        }
+        Insert: {
+          calculated_at?: string
+          created_at?: string
+          events_skipped?: number | null
+          events_total?: number | null
+          id?: string
+          losing_picks?: number | null
+          max_drawdown?: number | null
+          odds_range?: string | null
+          period_end: string
+          period_start: string
+          period_type: string
+          pick_type?: string | null
+          push_picks?: number | null
+          roi?: number | null
+          skip_rate?: number | null
+          sport: string
+          total_picks?: number | null
+          total_return?: number | null
+          total_stake?: number | null
+          winning_picks?: number | null
+          yield?: number | null
+        }
+        Update: {
+          calculated_at?: string
+          created_at?: string
+          events_skipped?: number | null
+          events_total?: number | null
+          id?: string
+          losing_picks?: number | null
+          max_drawdown?: number | null
+          odds_range?: string | null
+          period_end?: string
+          period_start?: string
+          period_type?: string
+          pick_type?: string | null
+          push_picks?: number | null
+          roi?: number | null
+          skip_rate?: number | null
+          sport?: string
+          total_picks?: number | null
+          total_return?: number | null
+          total_stake?: number | null
+          winning_picks?: number | null
+          yield?: number | null
+        }
+        Relationships: []
+      }
+      user_risk_tracking: {
+        Row: {
+          bets_count: number | null
+          created_at: string
+          date: string
+          exposure_amount: number | null
+          id: string
+          risk_exceeded: boolean | null
+          risk_score: number | null
+          session_id: string | null
+          sport: string
+          total_stake: number | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          bets_count?: number | null
+          created_at?: string
+          date?: string
+          exposure_amount?: number | null
+          id?: string
+          risk_exceeded?: boolean | null
+          risk_score?: number | null
+          session_id?: string | null
+          sport: string
+          total_stake?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          bets_count?: number | null
+          created_at?: string
+          date?: string
+          exposure_amount?: number | null
+          id?: string
+          risk_exceeded?: boolean | null
+          risk_score?: number | null
+          session_id?: string | null
+          sport?: string
+          total_stake?: number | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "user" | "pro" | "elite" | "owner"
+      decision_state: "APOSTAR" | "OBSERVAR" | "NO_TOCAR"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -686,6 +1064,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["user", "pro", "elite", "owner"],
+      decision_state: ["APOSTAR", "OBSERVAR", "NO_TOCAR"],
+    },
   },
 } as const

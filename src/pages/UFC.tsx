@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Swords, Brain, DollarSign, Flame, RefreshCw, Database } from 'lucide-react';
+import { Swords, Brain, DollarSign, Flame, RefreshCw, Database, Shield } from 'lucide-react';
 import { CIEAnalysisPanel } from '@/components/CIEAnalysisPanel';
 import { MarketEnginePanel } from '@/components/MarketEnginePanel';
+import { InfernoDecision } from '@/components/InfernoDecision';
+import { DefensiveDayBanner } from '@/components/DefensiveDayBanner';
+import { MarketTrapAlert } from '@/components/MarketTrapAlert';
+import { WhyDiscarded } from '@/components/WhyDiscarded';
+import { TrackRecordPanel } from '@/components/TrackRecordPanel';
+import { UserRiskMeter } from '@/components/UserRiskMeter';
+import { OwnerModeToggle } from '@/components/OwnerModeToggle';
 import { FightsControls, type FightFiltersState } from '@/components/FightsControls';
 import { useFightsData, useSyncData } from '@/hooks/useFightsData';
+import { useDefensiveDay, useUserRisk, useOwnerMode, calculateFightDecision } from '@/hooks/useDecisionSystem';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -15,11 +23,19 @@ export function UFCPage({ adminMode }: UFCPageProps) {
   const { data: fights, isLoading, refetch } = useFightsData('ufc');
   const { fullSync } = useSyncData();
   const [syncing, setSyncing] = useState(false);
+  
+  // Decision system hooks
+  const { data: defensiveDay } = useDefensiveDay();
+  const { riskState, warning: riskWarning, isBlocked: riskBlocked } = useUserRisk();
+  const { isOwner, ownerModeActive, toggleOwnerMode } = useOwnerMode();
 
   const handleSync = async () => {
     setSyncing(true);
     try {
       await fullSync();
+      // Also generate system decisions
+      const { supabase } = await import('@/integrations/supabase/client');
+      await supabase.functions.invoke('generate-system-decisions');
       await refetch();
     } catch (e) {
       console.error('Sync error:', e);
@@ -27,16 +43,34 @@ export function UFCPage({ adminMode }: UFCPageProps) {
     setSyncing(false);
   };
 
+  // Calculate decisions for each fight
+  const fightsWithDecisions = useMemo(() => {
+    return (fights || []).map(fight => {
+      const decision = calculateFightDecision(
+        fight.combat_read,
+        fight.market_evaluation,
+        riskState.riskScore
+      );
+      return { ...fight, systemDecision: decision };
+    });
+  }, [fights, riskState.riskScore]);
+
   const marketPicks = useMemo(() => {
-    return (fights || []).filter(f => 
-      f.market_evaluation?.bet_allowed &&
-      (f.market_evaluation?.pick_type === 'VALUE_PLAY' || f.market_evaluation?.pick_type === 'KILL_SHOT')
+    return fightsWithDecisions.filter(f => 
+      f.systemDecision.decision === 'APOSTAR'
     );
-  }, [fights]);
+  }, [fightsWithDecisions]);
 
   const killShots = marketPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
   const valuePlays = marketPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
   const hasMarketPicks = marketPicks.length > 0;
+  
+  // Check if defensive day - handle both API and fallback shapes
+  const isDefensiveDay = (() => {
+    if (!defensiveDay) return !hasMarketPicks;
+    if ('is_defensive' in defensiveDay) return defensiveDay.is_defensive;
+    return !hasMarketPicks;
+  })();
 
   const [filters, setFilters] = useState<FightFiltersState>({
     weightClass: 'ALL',
@@ -58,7 +92,7 @@ export function UFCPage({ adminMode }: UFCPageProps) {
     const fromTs = filters.from ? new Date(filters.from).getTime() : null;
     const toTs = filters.to ? new Date(filters.to).getTime() + 24 * 60 * 60 * 1000 - 1 : null;
 
-    return (fights || []).filter(f => {
+    return fightsWithDecisions.filter(f => {
       // Weight
       if (filters.weightClass !== 'ALL') {
         if ((f.weight_class || '') !== filters.weightClass) return false;
@@ -69,16 +103,15 @@ export function UFCPage({ adminMode }: UFCPageProps) {
       if (fromTs !== null && eventDate !== null && eventDate < fromTs) return false;
       if (toTs !== null && eventDate !== null && eventDate > toTs) return false;
 
-      // Pick
-      const me = f.market_evaluation;
-      if (filters.pick === 'KILL_SHOT' && me?.pick_type !== 'KILL_SHOT') return false;
-      if (filters.pick === 'VALUE_PLAY' && me?.pick_type !== 'VALUE_PLAY') return false;
-      if (filters.pick === 'BETTABLE' && !me?.bet_allowed) return false;
-      if (filters.pick === 'NO_MARKET' && me?.block_reason !== 'NO_MARKET') return false;
+      // Pick - filter by decision
+      if (filters.pick === 'KILL_SHOT' && f.market_evaluation?.pick_type !== 'KILL_SHOT') return false;
+      if (filters.pick === 'VALUE_PLAY' && f.market_evaluation?.pick_type !== 'VALUE_PLAY') return false;
+      if (filters.pick === 'BETTABLE' && f.systemDecision.decision !== 'APOSTAR') return false;
+      if (filters.pick === 'NO_MARKET' && f.market_evaluation?.block_reason !== 'NO_MARKET') return false;
 
       return true;
     });
-  }, [fights, filters]);
+  }, [fightsWithDecisions, filters]);
 
   useEffect(() => {
     if (!filteredFights.length) {
@@ -117,8 +150,37 @@ export function UFCPage({ adminMode }: UFCPageProps) {
     scrollToFight(id);
   };
 
+  // Mock track record for now
+  const mockTrackRecord = {
+    totalPicks: 47,
+    winningPicks: 31,
+    losingPicks: 14,
+    pushPicks: 2,
+    winRate: 68.9,
+    totalStake: 47,
+    totalReturn: 12.4,
+    roi: 26.4,
+    yield: 0.26,
+    maxDrawdown: 4.2,
+    currentDrawdown: 0.8,
+    eventsSkipped: 89,
+    eventsTotal: 136,
+    skipRate: 65.4,
+    longestWinStreak: 7,
+    longestLoseStreak: 3,
+    averageOdds: 1.87,
+  };
+
   return (
     <div className="min-h-screen pb-12">
+      {/* Defensive Day Banner */}
+      {isDefensiveDay && !ownerModeActive && (
+        <DefensiveDayBanner 
+          reason={defensiveDay?.reason || 'No hay picks con edge válido para hoy'}
+          severity={riskBlocked ? 'critical' : 'normal'}
+        />
+      )}
+
       {/* Hero Header */}
       <div className="relative border-b border-border bg-gradient-to-b from-muted/50 to-background">
         <div className="container py-8">
@@ -136,10 +198,17 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                 </p>
               </div>
             </div>
-            <Button onClick={handleSync} disabled={syncing} variant="outline" className="gap-2">
-              <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
-              {syncing ? 'Sincronizando...' : 'Sync APIs'}
-            </Button>
+            <div className="flex items-center gap-3">
+              <OwnerModeToggle 
+                isOwner={isOwner}
+                ownerModeActive={ownerModeActive}
+                onToggle={toggleOwnerMode}
+              />
+              <Button onClick={handleSync} disabled={syncing} variant="outline" className="gap-2">
+                <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
+                {syncing ? 'Sincronizando...' : 'Sync APIs'}
+              </Button>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-4 text-sm">
@@ -147,7 +216,7 @@ export function UFCPage({ adminMode }: UFCPageProps) {
               <Database className="w-4 h-4 text-muted-foreground" />
               <span className="text-muted-foreground">{fights?.length || 0} Combates</span>
             </div>
-            {hasMarketPicks && (
+            {hasMarketPicks && !isDefensiveDay && (
               <>
                 {valuePlays.length > 0 && (
                   <div className="flex items-center gap-2">
@@ -163,11 +232,23 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                 )}
               </>
             )}
+            {isDefensiveDay && (
+              <div className="flex items-center gap-2">
+                <Shield className="w-4 h-4 text-warning" />
+                <span className="text-warning">Día Defensivo Activo</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       <div className="container mt-8">
+        {/* Track Record & Risk Meter */}
+        <div className="grid md:grid-cols-[1fr,300px] gap-4 mb-6">
+          <TrackRecordPanel metrics={mockTrackRecord} />
+          <UserRiskMeter riskState={riskState} warning={riskWarning} />
+        </div>
+
         {isLoading ? (
           <div className="text-center py-12">
             <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
@@ -200,8 +281,9 @@ export function UFCPage({ adminMode }: UFCPageProps) {
             <div className="space-y-8">
               {filteredFights.map((fight) => {
                 const isActive = fight.id === activeFightId;
-                const showMarket =
-                  !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
+                const showMarket = !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
+                const decision = fight.systemDecision;
+                const showBetCTA = decision.showBetCTA && !isDefensiveDay && !riskBlocked;
 
                 return (
                   <div
@@ -224,6 +306,29 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                     </div>
 
                     <div className="p-4 space-y-4">
+                      {/* DECISIÓN INFERNO - Bloque dominante */}
+                      <InfernoDecision
+                        decision={decision.decision}
+                        reason={decision.reason}
+                        reasons={decision.reasons}
+                        discardedReasons={decision.discardedReasons}
+                        marketTrap={decision.marketTrap}
+                        fighterName={showBetCTA ? fight.combat_read?.predicted_winner_name : undefined}
+                      />
+
+                      {/* Market Trap Alert (si detectado) */}
+                      {decision.marketTrap && (
+                        <MarketTrapAlert trap={decision.marketTrap} />
+                      )}
+
+                      {/* Why Discarded (si NO_TOCAR) */}
+                      {decision.decision === 'NO_TOCAR' && decision.discardedReasons.length > 0 && (
+                        <WhyDiscarded 
+                          reasons={decision.discardedReasons}
+                          fighterName={fight.fighter1_name}
+                        />
+                      )}
+
                       {/* CIE Analysis - Always visible, expandible & auditable */}
                       {fight.combat_read && fight.fighter1 && fight.fighter2 ? (
                         <CIEAnalysisPanel
@@ -263,12 +368,12 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                         </div>
                       )}
 
-                      {/* Market Engine - Sección separada (solo si hay mercado) */}
-                      {showMarket && fight.market_evaluation && (
+                      {/* Market Engine - Solo si hay mercado Y decisión permite verlo */}
+                      {showMarket && fight.market_evaluation && (ownerModeActive || decision.decision !== 'NO_TOCAR') && (
                         <MarketEnginePanel
                           pickType={fight.market_evaluation.pick_type as any}
-                          betAllowed={fight.market_evaluation.bet_allowed}
-                          blockReason={fight.market_evaluation.block_reason || undefined}
+                          betAllowed={decision.showBetCTA && !isDefensiveDay}
+                          blockReason={!showBetCTA ? (decision.reason || fight.market_evaluation.block_reason || undefined) : undefined}
                           ourProbability={fight.market_evaluation.our_probability || undefined}
                           impliedProbability={fight.market_evaluation.implied_probability || undefined}
                           bestOdds={fight.market_evaluation.best_odds || undefined}
