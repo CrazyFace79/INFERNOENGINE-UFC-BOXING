@@ -21,11 +21,27 @@ const TESTABLE_APIS: Record<string, (key: string) => Promise<boolean>> = {
   RAPIDAPI_KEY: async (key: string) => {
     try {
       const res = await fetch(
-        "https://mma-stats.p.rapidapi.com/UFC_Fighters_by_weight?limit=1",
+        "https://mma-fighter-stats.p.rapidapi.com/fighter?name=Conor+McGregor",
         {
           headers: {
             "x-rapidapi-key": key,
-            "x-rapidapi-host": "mma-stats.p.rapidapi.com",
+            "x-rapidapi-host": "mma-fighter-stats.p.rapidapi.com",
+          },
+        }
+      );
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+  API_SPORTS_KEY: async (key: string) => {
+    try {
+      const res = await fetch(
+        "https://v1.mma.api-sports.io/fighters?search=McGregor",
+        {
+          headers: {
+            "x-rapidapi-host": "v1.mma.api-sports.io",
+            "x-apisports-key": key,
           },
         }
       );

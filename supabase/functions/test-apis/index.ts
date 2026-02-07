@@ -1,5 +1,3 @@
-// Uses built-in Deno.serve (no std import)
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -12,7 +10,7 @@ Deno.serve(async (req) => {
 
   const results: Record<string, { success: boolean; message: string; data?: unknown }> = {};
 
-  // Test 1: The Odds API (official endpoint)
+  // Test 1: The Odds API
   try {
     const oddsApiKey = Deno.env.get('THE_ODDS_API_KEY');
     if (!oddsApiKey) {
@@ -42,19 +40,19 @@ Deno.serve(async (req) => {
     results.theOddsApi = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  // Test 2: RapidAPI - MMA Stats API
+  // Test 2: RapidAPI - MMA Fighter Stats (same endpoint used by enrich-fighters)
   try {
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
     if (!rapidApiKey) {
       results.rapidApiMma = { success: false, message: 'RAPIDAPI_KEY not configured' };
     } else {
-      // Test with UFC API on RapidAPI
+      // Use the actual endpoint from enrich-fighters: mma-fighter-stats.p.rapidapi.com
       const mmaResponse = await fetch(
-        'https://mma-stats.p.rapidapi.com/fighters?page=1&limit=5',
+        'https://mma-fighter-stats.p.rapidapi.com/fighter?name=Conor+McGregor',
         {
           method: 'GET',
           headers: {
-            'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
+            'x-rapidapi-host': 'mma-fighter-stats.p.rapidapi.com',
             'x-rapidapi-key': rapidApiKey,
           }
         }
@@ -65,110 +63,55 @@ Deno.serve(async (req) => {
         results.rapidApiMma = { 
           success: true, 
           message: `✅ RapidAPI MMA Stats funciona!`,
-          data: mmaData
+          data: { name: mmaData?.name, record: mmaData?.record }
         };
       } else {
-        // Try alternate UFC API
-        const altResponse = await fetch(
-          'https://ufc-live-data.p.rapidapi.com/fighters',
-          {
-            method: 'GET',
-            headers: {
-              'x-rapidapi-host': 'ufc-live-data.p.rapidapi.com',
-              'x-rapidapi-key': rapidApiKey,
-            }
-          }
-        );
-        
-        if (altResponse.ok) {
-          const altData = await altResponse.json();
-          results.rapidApiMma = { 
-            success: true, 
-            message: `✅ UFC Live Data API funciona!`,
-            data: altData
-          };
-        } else {
-          const errorText = await mmaResponse.text();
-          results.rapidApiMma = { 
-            success: false, 
-            message: `❌ MMA APIs no disponibles: ${errorText.slice(0, 200)}` 
-          };
-        }
+        const errorText = await mmaResponse.text();
+        results.rapidApiMma = { 
+          success: false, 
+          message: `❌ RapidAPI MMA error ${mmaResponse.status}: ${errorText.slice(0, 200)}` 
+        };
       }
     }
   } catch (error: unknown) {
     results.rapidApiMma = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  // Test 3: RapidAPI - SportAPI for general sports data
+  // Test 3: API-Sports MMA (primary enrichment source)
   try {
-    const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
-    if (!rapidApiKey) {
-      results.sportApi = { success: false, message: 'RAPIDAPI_KEY not configured' };
+    const apiSportsKey = Deno.env.get('API_SPORTS_KEY');
+    if (!apiSportsKey) {
+      results.apiSports = { success: false, message: 'API_SPORTS_KEY not configured' };
     } else {
-      const sportResponse = await fetch(
-        'https://sportapi7.p.rapidapi.com/api/v1/sport/mma/events/live',
+      const response = await fetch(
+        'https://v1.mma.api-sports.io/fighters?search=McGregor',
         {
           method: 'GET',
           headers: {
-            'x-rapidapi-host': 'sportapi7.p.rapidapi.com',
-            'x-rapidapi-key': rapidApiKey,
+            'x-rapidapi-host': 'v1.mma.api-sports.io',
+            'x-apisports-key': apiSportsKey,
           }
         }
       );
       
-      if (sportResponse.ok) {
-        const sportData = await sportResponse.json();
-        results.sportApi = { 
+      if (response.ok) {
+        const data = await response.json();
+        const count = data.response?.length || 0;
+        results.apiSports = { 
           success: true, 
-          message: `✅ SportAPI funciona!`,
-          data: sportData
+          message: `✅ API-Sports MMA funciona! ${count} resultados`,
+          data: { resultCount: count }
         };
       } else {
-        const errorText = await sportResponse.text();
-        results.sportApi = { 
+        const errorText = await response.text();
+        results.apiSports = { 
           success: false, 
-          message: `❌ SportAPI error: ${sportResponse.status}` 
+          message: `❌ API-Sports error ${response.status}: ${errorText.slice(0, 200)}` 
         };
       }
     }
   } catch (error: unknown) {
-    results.sportApi = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
-  }
-
-  // Test 4: RapidAPI Odds API
-  try {
-    const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
-    if (!rapidApiKey) {
-      results.rapidOddsApi = { success: false, message: 'RAPIDAPI_KEY not configured' };
-    } else {
-      const oddsResponse = await fetch(
-        'https://odds-api1.p.rapidapi.com/sports',
-        {
-          method: 'GET',
-          headers: {
-            'x-rapidapi-host': 'odds-api1.p.rapidapi.com',
-            'x-rapidapi-key': rapidApiKey,
-          }
-        }
-      );
-      
-      if (oddsResponse.ok) {
-        const oddsData = await oddsResponse.json();
-        results.rapidOddsApi = { 
-          success: true, 
-          message: `✅ RapidAPI Odds API funciona!`,
-          data: oddsData
-        };
-      } else {
-        results.rapidOddsApi = { 
-          success: false, 
-          message: `❌ RapidAPI Odds error: ${oddsResponse.status}` 
-        };
-      }
-    }
-  } catch (error: unknown) {
-    results.rapidOddsApi = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
+    results.apiSports = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
   // Summary
