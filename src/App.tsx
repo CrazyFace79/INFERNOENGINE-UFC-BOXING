@@ -14,9 +14,6 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => {
-  // Admin mode disabled — no fake auth states
-  const adminMode = false;
-
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -24,12 +21,12 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <div className="min-h-screen flex flex-col">
-            <Header adminMode={adminMode} />
+            <Header />
             <main className="flex-1">
               <Routes>
                 <Route path="/" element={<Index />} />
-                <Route path="/ufc" element={<UFCPage adminMode={adminMode} />} />
-                <Route path="/boxing" element={<BoxingPage adminMode={adminMode} />} />
+                <Route path="/ufc" element={<UFCPage />} />
+                <Route path="/boxing" element={<BoxingPage />} />
                 <Route path="/decision-today" element={<DecisionTodayPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<NotFound />} />

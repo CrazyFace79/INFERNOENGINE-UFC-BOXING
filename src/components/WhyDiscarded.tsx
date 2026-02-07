@@ -36,7 +36,7 @@ const WhyDiscarded = React.forwardRef<HTMLDivElement, WhyDiscardedProps>(
       >
         <div className="px-4 py-2 bg-muted/20 border-b border-border">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Por qué fue descartado: <span className="text-foreground">{fighterName}</span>
+            Por qué NO TOCAR: <span className="text-foreground">{fighterName}</span>
           </p>
         </div>
         

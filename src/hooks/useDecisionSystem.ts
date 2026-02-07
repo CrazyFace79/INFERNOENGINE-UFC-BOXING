@@ -155,14 +155,14 @@ export function useTrackRecord() {
         .maybeSingle();
 
       if (error) throw error;
-      return data; // Return null if no data — UI handles empty state
+      return data; // null if empty — UI handles it
     },
     staleTime: 300000,
   });
 }
 
 /**
- * Calculate decision for a fight — binary APOSTAR / NO_APOSTAR
+ * Calculate decision for a fight — APOSTAR / OBSERVAR / NO_TOCAR
  */
 export function calculateFightDecision(
   combatRead: {
@@ -178,12 +178,11 @@ export function calculateFightDecision(
     bookmaker_count: number;
     pinnacle_included: boolean;
   } | null,
-  _userRiskScore?: number
 ): DecisionOutput {
   if (!combatRead) {
     return {
-      decision: 'NO_APOSTAR',
-      reason: 'Sin análisis CIE disponible',
+      decision: 'NO_TOCAR',
+      reason: 'Datos insuficientes para análisis fiable',
       reasons: [],
       discardedReasons: ['Análisis no generado'],
       marketTrap: null,

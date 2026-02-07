@@ -1,9 +1,9 @@
-import { CheckCircle, XCircle, AlertTriangle, TrendingDown, Shield } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Eye, TrendingDown, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { DecisionState, MarketTrap } from '@/engines/infernoDecisionEngine';
 
 interface InfernoDecisionProps {
-  decision: DecisionState | string; // Accept legacy values too
+  decision: DecisionState | string;
   reason: string;
   reasons?: string[];
   discardedReasons?: string[];
@@ -13,13 +13,21 @@ interface InfernoDecisionProps {
   compact?: boolean;
 }
 
-// Map any legacy decision states to the binary system
-function normalizeDecision(decision: string): 'APOSTAR' | 'NO_APOSTAR' {
+// Map any legacy decision states
+function normalizeDecision(decision: string): DecisionState {
   if (decision === 'APOSTAR') return 'APOSTAR';
-  return 'NO_APOSTAR'; // OBSERVAR, NO_TOCAR, anything else → NO_APOSTAR
+  if (decision === 'OBSERVAR') return 'OBSERVAR';
+  return 'NO_TOCAR'; // NO_APOSTAR, NO_TOCAR, anything else
 }
 
-const decisionConfig = {
+const decisionConfig: Record<DecisionState, {
+  icon: typeof CheckCircle;
+  label: string;
+  bgClass: string;
+  textClass: string;
+  iconClass: string;
+  emoji: string;
+}> = {
   APOSTAR: {
     icon: CheckCircle,
     label: 'APOSTAR',
@@ -28,9 +36,17 @@ const decisionConfig = {
     iconClass: 'text-success',
     emoji: '🟢',
   },
-  NO_APOSTAR: {
+  OBSERVAR: {
+    icon: Eye,
+    label: 'OBSERVAR',
+    bgClass: 'bg-warning/20 border-warning/50',
+    textClass: 'text-warning',
+    iconClass: 'text-warning',
+    emoji: '🟡',
+  },
+  NO_TOCAR: {
     icon: XCircle,
-    label: 'NO APOSTAR',
+    label: 'NO TOCAR',
     bgClass: 'bg-destructive/20 border-destructive/50',
     textClass: 'text-destructive',
     iconClass: 'text-destructive',
@@ -142,16 +158,16 @@ export function InfernoDecision({
         </div>
       )}
 
-      {/* Discarded Reasons (NO_APOSTAR only) */}
-      {discardedReasons.length > 0 && decision === 'NO_APOSTAR' && (
+      {/* Discarded Reasons (NO_TOCAR / OBSERVAR) */}
+      {discardedReasons.length > 0 && decision !== 'APOSTAR' && (
         <div className="px-4 py-3 border-t border-border/50 bg-muted/10">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">
-            Por qué no apostar
+            {decision === 'OBSERVAR' ? 'Razones para observar' : 'Por qué no tocar'}
           </p>
           <ul className="space-y-1">
             {discardedReasons.map((r, i) => (
               <li key={i} className="flex items-center gap-2 text-xs">
-                <XCircle className="w-3 h-3 text-destructive" />
+                <XCircle className={cn('w-3 h-3', decision === 'OBSERVAR' ? 'text-warning' : 'text-destructive')} />
                 <span className="text-muted-foreground">{r}</span>
               </li>
             ))}
@@ -159,8 +175,8 @@ export function InfernoDecision({
         </div>
       )}
 
-      {/* Authority Footer for NO_APOSTAR */}
-      {decision === 'NO_APOSTAR' && (
+      {/* Authority Footer */}
+      {decision === 'NO_TOCAR' && (
         <div className="px-4 py-2 border-t border-border/50 bg-muted/20">
           <p className="text-[10px] text-muted-foreground text-center italic">
             Alta probabilidad ≠ buena apuesta

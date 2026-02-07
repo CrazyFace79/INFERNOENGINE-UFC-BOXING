@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Swords, DollarSign, Flame, RefreshCw, Database, Shield } from 'lucide-react';
+import { Swords, DollarSign, Flame, RefreshCw, Database, Shield, Eye } from 'lucide-react';
 import { FightCard } from '@/components/FightCard';
 import { DefensiveDayBanner } from '@/components/DefensiveDayBanner';
-import { TrackRecordPanel } from '@/components/TrackRecordPanel';
 import { UserRiskMeter } from '@/components/UserRiskMeter';
-import { OwnerModeToggle } from '@/components/OwnerModeToggle';
 import { FightsControls, type FightFiltersState } from '@/components/FightsControls';
 import { CombinationsPanel } from '@/components/CombinationsPanel';
 import { useFightsData, useSyncData } from '@/hooks/useFightsData';
@@ -14,21 +12,13 @@ import { cn } from '@/lib/utils';
 import { generateOptimalCombinations, type CombinationPick } from '@/engines/combinationEngine';
 import { toast } from 'sonner';
 
-interface UFCPageProps {
-  adminMode: boolean;
-}
-
-export function UFCPage({ adminMode }: UFCPageProps) {
+export function UFCPage() {
   const { data: fights, isLoading, refetch } = useFightsData('ufc');
   const { fullSync } = useSyncData();
   const [syncing, setSyncing] = useState(false);
   
   const { data: defensiveDay } = useDefensiveDay();
   const { riskState, warning: riskWarning, isBlocked: riskBlocked } = useUserRisk();
-  // Owner mode disabled — no fake auth
-  const isOwner = false;
-  const ownerModeActive = false;
-  const toggleOwnerMode = () => {};
   const { data: trackRecord } = useTrackRecord();
 
   const handleSync = async () => {
@@ -68,13 +58,16 @@ export function UFCPage({ adminMode }: UFCPageProps) {
     });
   }, [fights]);
 
-  const marketPicks = useMemo(() => {
+  const apostarPicks = useMemo(() => {
     return fightsWithDecisions.filter(f => f.systemDecision.decision === 'APOSTAR');
   }, [fightsWithDecisions]);
 
-  const killShots = marketPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
-  const valuePlays = marketPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
-  const hasMarketPicks = marketPicks.length > 0;
+  const observarPicks = useMemo(() => {
+    return fightsWithDecisions.filter(f => f.systemDecision.decision === 'OBSERVAR');
+  }, [fightsWithDecisions]);
+
+  const killShots = apostarPicks.filter(f => f.market_evaluation?.pick_type === 'KILL_SHOT');
+  const valuePlays = apostarPicks.filter(f => f.market_evaluation?.pick_type === 'VALUE_PLAY');
 
   const combinationsData = useMemo(() => {
     const qualifyingPicks: CombinationPick[] = fightsWithDecisions
@@ -96,9 +89,9 @@ export function UFCPage({ adminMode }: UFCPageProps) {
   }, [fightsWithDecisions]);
 
   const isDefensiveDay = (() => {
-    if (!defensiveDay) return !hasMarketPicks;
+    if (!defensiveDay) return apostarPicks.length === 0;
     if ('is_defensive' in defensiveDay) return defensiveDay.is_defensive;
-    return !hasMarketPicks;
+    return apostarPicks.length === 0;
   })();
 
   const [filters, setFilters] = useState<FightFiltersState>({
@@ -158,7 +151,7 @@ export function UFCPage({ adminMode }: UFCPageProps) {
 
   return (
     <div className="min-h-screen pb-12">
-      {isDefensiveDay && !ownerModeActive && (
+      {isDefensiveDay && (
         <DefensiveDayBanner 
           reason={defensiveDay?.reason || 'No hay picks con edge válido para hoy'}
           severity={riskBlocked ? 'critical' : 'normal'}
@@ -166,26 +159,23 @@ export function UFCPage({ adminMode }: UFCPageProps) {
       )}
 
       <div className="relative border-b border-border bg-gradient-to-b from-muted/50 to-background">
-        <div className="container py-8">
+        <div className="container py-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-lg bg-primary/10">
-                <Swords className="w-10 h-10 text-primary" />
+                <Swords className="w-8 h-8 text-primary" />
               </div>
               <div>
-                <h1 className="font-display text-5xl tracking-wider">
-                  UFC<span className="text-primary">/MMA</span>
+                <h1 className="font-display text-4xl tracking-wider">
+                  UFC<span className="text-primary"> ENGINE</span>
                 </h1>
-                <p className="text-muted-foreground mt-1">Combat Decision Engine — Datos Reales</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Market Intelligence · Datos Reales</p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <OwnerModeToggle isOwner={isOwner} ownerModeActive={ownerModeActive} onToggle={toggleOwnerMode} />
-              <Button onClick={handleSync} disabled={syncing} variant="outline" className="gap-2">
-                <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
-                {syncing ? 'Sincronizando...' : 'Sync APIs'}
-              </Button>
-            </div>
+            <Button onClick={handleSync} disabled={syncing} variant="outline" className="gap-2">
+              <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")} />
+              {syncing ? 'Sincronizando...' : 'Sync APIs'}
+            </Button>
           </div>
 
           <div className="flex flex-wrap gap-4 text-sm">
@@ -193,7 +183,7 @@ export function UFCPage({ adminMode }: UFCPageProps) {
               <Database className="w-4 h-4 text-muted-foreground" />
               <span className="text-muted-foreground">{fights?.length || 0} Combates</span>
             </div>
-            {hasMarketPicks && !isDefensiveDay && (
+            {apostarPicks.length > 0 && !isDefensiveDay && (
               <>
                 {valuePlays.length > 0 && (
                   <div className="flex items-center gap-2">
@@ -209,52 +199,49 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                 )}
               </>
             )}
+            {observarPicks.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-warning" />
+                <span className="text-warning">{observarPicks.length} Observar</span>
+              </div>
+            )}
             {isDefensiveDay && (
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-warning" />
-                <span className="text-warning">Día Defensivo Activo</span>
+                <span className="text-warning">Día Defensivo</span>
               </div>
             )}
           </div>
         </div>
       </div>
 
-      <div className="container mt-8">
+      <div className="container mt-6">
         {!isDefensiveDay && combinationsData.qualifyingPicks >= 2 && (
           <CombinationsPanel data={combinationsData} className="mb-6" />
         )}
 
-        {/* Track Record — Real data or empty state */}
-        <div className="grid md:grid-cols-[1fr,300px] gap-4 mb-6">
-          {trackRecord ? (
-            <TrackRecordPanel metrics={{
-              totalPicks: trackRecord.total_picks || 0,
-              winningPicks: trackRecord.winning_picks || 0,
-              losingPicks: trackRecord.losing_picks || 0,
-              pushPicks: trackRecord.push_picks || 0,
-              winRate: trackRecord.total_picks > 0 ? ((trackRecord.winning_picks || 0) / trackRecord.total_picks) * 100 : 0,
-              totalStake: trackRecord.total_stake || 0,
-              totalReturn: trackRecord.total_return || 0,
-              roi: trackRecord.roi || 0,
-              yield: trackRecord.yield || 0,
-              maxDrawdown: trackRecord.max_drawdown || 0,
-              currentDrawdown: 0,
-              eventsSkipped: trackRecord.events_skipped || 0,
-              eventsTotal: trackRecord.events_total || 0,
-              skipRate: trackRecord.skip_rate || 0,
-              longestWinStreak: 0,
-              longestLoseStreak: 0,
-              averageOdds: 0,
-            }} />
-          ) : (
-            <div className="rounded-lg border border-border bg-card p-6 text-center">
-              <p className="text-sm text-muted-foreground">
-                Track record no disponible. El sistema aún no tiene histórico real.
-              </p>
+        {/* Track Record — real data only */}
+        {trackRecord && trackRecord.total_picks > 0 ? (
+          <div className="rounded-lg border border-border bg-card p-4 mb-6">
+            <p className="text-xs text-muted-foreground uppercase mb-2">Track Record</p>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div>
+                <p className="text-xs text-muted-foreground">Picks</p>
+                <p className="font-mono font-bold">{trackRecord.total_picks}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">ROI</p>
+                <p className={cn('font-mono font-bold', (trackRecord.roi || 0) >= 0 ? 'text-success' : 'text-destructive')}>
+                  {(trackRecord.roi || 0).toFixed(1)}%
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Skip Rate</p>
+                <p className="font-mono font-bold">{(trackRecord.skip_rate || 0).toFixed(1)}%</p>
+              </div>
             </div>
-          )}
-          <UserRiskMeter riskState={riskState} warning={riskWarning} />
-        </div>
+          </div>
+        ) : null}
 
         {isLoading ? (
           <div className="text-center py-12">
@@ -284,7 +271,7 @@ export function UFCPage({ adminMode }: UFCPageProps) {
               onPrev={goPrev}
               onNext={goNext}
             />
-            <div className="space-y-8">
+            <div className="space-y-6">
               {filteredFights.map((fight) => (
                 <FightCard
                   key={fight.id}
@@ -293,7 +280,6 @@ export function UFCPage({ adminMode }: UFCPageProps) {
                   isActive={fight.id === activeFightId}
                   isDefensiveDay={isDefensiveDay}
                   riskBlocked={riskBlocked}
-                  ownerModeActive={ownerModeActive}
                 />
               ))}
             </div>
