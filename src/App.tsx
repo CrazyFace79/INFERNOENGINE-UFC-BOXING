@@ -6,7 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Header } from "@/components/Header";
 import Index from "./pages/Index";
 import { UFCPage } from "./pages/UFC";
-import { BoxingPage } from "./pages/Boxing";
+// Boxing disabled — feature flag OFF
+// import { BoxingPage } from "./pages/Boxing";
 import { DecisionTodayPage } from "./pages/DecisionToday";
 import { SettingsPage } from "./pages/Settings";
 import NotFound from "./pages/NotFound";
@@ -26,7 +27,7 @@ const App = () => {
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/ufc" element={<UFCPage />} />
-                <Route path="/boxing" element={<BoxingPage />} />
+                {/* Boxing route disabled — feature flag OFF */}
                 <Route path="/decision-today" element={<DecisionTodayPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<NotFound />} />

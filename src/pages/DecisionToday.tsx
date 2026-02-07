@@ -174,7 +174,7 @@ export function DecisionTodayPage() {
           <div className="card-inferno rounded-xl p-4 text-center">
             <div className="flex items-center justify-center gap-2 mb-2">
               <XCircle className="w-4 h-4 text-destructive" />
-              <span className="text-xs text-muted-foreground">NO TOCAR</span>
+              <span className="text-xs text-muted-foreground">SIN EDGE</span>
             </div>
             <p className="font-display text-2xl text-destructive">{noTocarPicks.length}</p>
           </div>
@@ -295,7 +295,7 @@ export function DecisionTodayPage() {
           <div className="card-inferno rounded-xl p-4">
             <h3 className="font-display text-lg flex items-center gap-2 mb-3">
               <XCircle className="w-5 h-5 text-destructive" />
-              NO TOCAR ({noTocarPicks.length})
+              SIN EDGE AÚN ({noTocarPicks.length})
             </h3>
             <div className="space-y-2">
               {noTocarPicks.slice(0, 5).map((fight) => (
@@ -308,7 +308,7 @@ export function DecisionTodayPage() {
                     <p className="text-xs text-muted-foreground">{fight.event?.name}</p>
                   </div>
                   <Badge variant="outline" className="text-destructive text-xs border-destructive/30">
-                    {fight.systemDecision.discardedReasons[0] || 'Datos insuficientes'}
+                    {fight.systemDecision.discardedReasons[0] || 'Esperando confirmación de mercado'}
                   </Badge>
                 </div>
               ))}

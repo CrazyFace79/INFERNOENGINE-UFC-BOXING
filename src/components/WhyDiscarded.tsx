@@ -36,7 +36,7 @@ const WhyDiscarded = React.forwardRef<HTMLDivElement, WhyDiscardedProps>(
       >
         <div className="px-4 py-2 bg-muted/20 border-b border-border">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Por qué NO TOCAR: <span className="text-foreground">{fighterName}</span>
+            Por qué SIN EDGE: <span className="text-foreground">{fighterName}</span>
           </p>
         </div>
         
@@ -56,7 +56,7 @@ const WhyDiscarded = React.forwardRef<HTMLDivElement, WhyDiscardedProps>(
 
         <div className="px-4 py-2 bg-muted/10 border-t border-border">
           <p className="text-[10px] text-center text-muted-foreground italic">
-            Este evento no ofrece ventaja estadística
+            Sin edge suficiente — esperando confirmación de mercado
           </p>
         </div>
       </div>
