@@ -48,23 +48,23 @@ export function DataSourcesPanel() {
       }
 
       const results: DataSourceStatus[] = [];
+      const r = data.results || {};
 
-      const oddsResult = data.results?.find((r: any) => r.name?.includes('Odds'));
+      // test-apis returns an object: { theOddsApi: {...}, rapidApiMma: {...}, ... }
+      const oddsResult = r.theOddsApi;
       results.push({
         name: 'The Odds API',
         key: 'THE_ODDS_API_KEY',
         description: 'Cuotas UFC, líneas de apertura, alineación de mercado, CLV tracking',
         status: oddsResult?.success ? 'CONNECTED' : (oddsResult ? 'ERROR' : 'MISSING'),
-        lastSync: oddsResult?.timestamp,
       });
 
-      const mmaResult = data.results?.find((r: any) => r.name?.includes('MMA') || r.name?.includes('Rapid'));
+      const mmaResult = r.rapidApiMma;
       results.push({
         name: 'RapidAPI MMA Stats',
         key: 'RAPIDAPI_KEY',
         description: 'Estadísticas de luchadores, historial de peleas, datos de eventos',
         status: mmaResult?.success ? 'CONNECTED' : (mmaResult ? 'ERROR' : 'MISSING'),
-        lastSync: mmaResult?.timestamp,
       });
 
       setSources(results);
