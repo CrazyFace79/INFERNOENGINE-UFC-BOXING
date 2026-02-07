@@ -310,28 +310,30 @@ Deno.serve(async (req) => {
       const f2 = (Array.isArray(fight.fighter2) ? fight.fighter2[0] : fight.fighter2) as Fighter;
       if (!f1 || !f2) continue;
 
-      // *** CRITICAL: Check data sufficiency ***
+      // *** GRACEFUL DEGRADATION: Always generate a read, mark confidence accordingly ***
       const f1HasData = hasMinimumData(f1);
       const f2HasData = hasMinimumData(f2);
+      const bothLowData = !f1HasData && !f2HasData;
+      const isOddsDerived = f1.data_confidence === 'LOW' || f2.data_confidence === 'LOW';
 
-      if (!f1HasData && !f2HasData) {
-        // Both fighters have insufficient data → generate INSUFFICIENT_DATA read
-        console.log(`[CIE] SKIP: ${f1.name} vs ${f2.name} - Both fighters have insufficient data`);
+      if (bothLowData && (f1.wins_total + f1.losses_total === 0) && (f2.wins_total + f2.losses_total === 0)) {
+        // Truly zero data (not even odds-derived) → minimal read
+        console.log(`[CIE] LOW DATA READ: ${f1.name} vs ${f2.name} - Using market-derived analysis`);
         
         await supabase.from('combat_reads').insert({
           fight_id: fight.id,
           fighter1_id: f1.id,
           fighter2_id: f2.id,
-          predicted_winner_id: f1.id, // Placeholder, doesn't matter
+          predicted_winner_id: f1.id,
           predicted_winner_name: f1.name,
-          combat_score: 0, // Explicitly 0 — no analysis possible
+          combat_score: 0,
           confidence: 0,
           likely_finish: 'Datos insuficientes',
           f1_momentum: 0, f1_victory_method: 0, f1_loss_method: 0,
           f1_durability: 0, f1_style_matchup: 0, f1_age_wear: 0, f1_total_score: 0,
           f2_momentum: 0, f2_victory_method: 0, f2_loss_method: 0,
           f2_durability: 0, f2_style_matchup: 0, f2_age_wear: 0, f2_total_score: 0,
-          reasoning: ['⚠️ Datos insuficientes para ambos peleadores', 'No se puede generar análisis fiable'],
+          reasoning: ['⚠️ Datos insuficientes — sin estadísticas ni estimación disponible'],
           f1_strengths: ['Datos insuficientes'],
           f1_weaknesses: ['Datos insuficientes'],
           f2_strengths: ['Datos insuficientes'],
@@ -363,18 +365,18 @@ Deno.serve(async (req) => {
       const score = 50 + (wFactors.total - lFactors.total) / 2;
       const normalizedScore = Math.min(120, Math.max(30, score));
       
-      // Data confidence
+      // Data confidence — odds-derived counts as LOW but still usable
       const dc = f1.data_confidence === 'HIGH' && f2.data_confidence === 'HIGH' ? 'HIGH' : 
                  f1.data_confidence === 'HIGH' || f2.data_confidence === 'HIGH' ? 'MEDIUM' : 'LOW';
       
-      // Confidence — heavily penalized if data is bad
+      // Confidence — penalized if data is bad, but not zeroed out
       let conf = 50;
       if (winProb >= 0.72) conf = 90;
       else if (winProb >= 0.62) conf = 75;
       else if (winProb >= 0.55) conf = 60;
       else if (winProb >= 0.52) conf = 55;
       
-      if (dc === 'LOW') conf *= 0.5;
+      if (dc === 'LOW') conf *= 0.6;  // was 0.5 — allow LOW data reads to pass through
       else if (dc === 'MEDIUM') conf *= 0.75;
 
       const { error } = await supabase.from('combat_reads').insert({
@@ -411,7 +413,8 @@ Deno.serve(async (req) => {
       
       if (!error) {
         gen++;
-        console.log(`[CIE] ${winner.name} (Elo ${wFactors.elo}) vs ${loser.name} (Elo ${lFactors.elo}) → ${Math.round(winProb * 100)}% [${dc}]`);
+        const lowDataTag = (f1.data_confidence === 'LOW' || f2.data_confidence === 'LOW') ? ' [ODDS-DERIVED]' : '';
+        console.log(`[CIE] ${winner.name} (Elo ${wFactors.elo}) vs ${loser.name} (Elo ${lFactors.elo}) → ${Math.round(winProb * 100)}% [${dc}]${lowDataTag}`);
       } else {
         console.error(`[CIE] Error inserting:`, error);
       }

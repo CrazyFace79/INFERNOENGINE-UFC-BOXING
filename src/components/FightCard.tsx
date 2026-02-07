@@ -79,7 +79,7 @@ export function FightCard({
         )}
 
         {/* CIE Analysis */}
-        {fight.combat_read && fight.fighter1 && fight.fighter2 ? (
+        {fight.combat_read && fight.combat_read.combat_score > 0 && fight.fighter1 && fight.fighter2 ? (
           <CIEAnalysisPanel
             fighter1={fight.fighter1}
             fighter2={fight.fighter2}
@@ -110,10 +110,20 @@ export function FightCard({
             reasoning={fight.combat_read.reasoning}
             dataConfidence={fight.combat_read.data_confidence as 'HIGH' | 'MEDIUM' | 'LOW'}
           />
+        ) : fight.combat_read ? (
+          <div className="p-4 bg-warning/10 rounded-lg border border-warning/30">
+            <div className="flex items-center gap-2 mb-1">
+              <Brain className="w-5 h-5 text-warning" />
+              <span className="text-sm font-medium text-warning">⚠️ LOW DATA</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Datos limitados — análisis basado en odds de mercado. El pick se muestra como OBSERVAR.
+            </p>
+          </div>
         ) : (
           <div className="p-4 bg-muted/20 rounded-lg text-center">
             <Brain className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Datos insuficientes para análisis fiable</p>
+            <p className="text-sm text-muted-foreground">Sin datos de combate disponibles</p>
           </div>
         )}
 
