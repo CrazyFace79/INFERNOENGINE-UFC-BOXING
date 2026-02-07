@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, RefreshCw, Database } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, RefreshCw, Database, KeyRound, ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
 
 interface DataSourceStatus {
   name: string;
@@ -12,9 +14,25 @@ interface DataSourceStatus {
   lastSync?: string;
 }
 
+const API_INFO: Record<string, { secretName: string; getUrl: string; placeholder: string }> = {
+  'The Odds API': {
+    secretName: 'THE_ODDS_API_KEY',
+    getUrl: 'https://the-odds-api.com/#get-access',
+    placeholder: 'Pega tu API key de The Odds API',
+  },
+  'RapidAPI MMA Stats': {
+    secretName: 'RAPIDAPI_KEY',
+    getUrl: 'https://rapidapi.com/developer/apps',
+    placeholder: 'Pega tu API key de RapidAPI',
+  },
+};
+
 export function DataSourcesPanel() {
   const [sources, setSources] = useState<DataSourceStatus[]>([]);
   const [checking, setChecking] = useState(false);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [keyValue, setKeyValue] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
 
   const checkSources = async () => {
     setChecking(true);
@@ -31,7 +49,6 @@ export function DataSourcesPanel() {
 
       const results: DataSourceStatus[] = [];
 
-      // The Odds API
       const oddsResult = data.results?.find((r: any) => r.name?.includes('Odds'));
       results.push({
         name: 'The Odds API',
@@ -41,7 +58,6 @@ export function DataSourcesPanel() {
         lastSync: oddsResult?.timestamp,
       });
 
-      // RapidAPI MMA
       const mmaResult = data.results?.find((r: any) => r.name?.includes('MMA') || r.name?.includes('Rapid'));
       results.push({
         name: 'RapidAPI MMA Stats',
@@ -63,6 +79,39 @@ export function DataSourcesPanel() {
   };
 
   useEffect(() => { checkSources(); }, []);
+
+  const handleUpdateKey = async (sourceName: string) => {
+    const info = API_INFO[sourceName];
+    if (!info || !keyValue.trim()) {
+      toast.error('Introduce una API key válida');
+      return;
+    }
+
+    setSavingKey(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('update-api-key', {
+        body: { secretName: info.secretName, value: keyValue.trim() },
+      });
+
+      if (error) throw error;
+
+      if (data?.valid) {
+        toast.success(`✅ ${sourceName}: API key válida y verificada. Actualiza el secreto en Lovable Cloud > Secrets.`);
+      } else {
+        toast.error(data?.error || 'API key inválida');
+        return;
+      }
+
+      setEditingKey(null);
+      setKeyValue('');
+      setTimeout(checkSources, 2000);
+    } catch (err) {
+      console.error('Error validating API key:', err);
+      toast.error('Error al validar la API key.');
+    } finally {
+      setSavingKey(false);
+    }
+  };
 
   const allConnected = sources.length > 0 && sources.every(s => s.status === 'CONNECTED');
   const hasMissing = sources.some(s => s.status === 'MISSING');
@@ -120,38 +169,104 @@ export function DataSourcesPanel() {
           </div>
         )}
 
-        {sources.map((source) => (
-          <div
-            key={source.key}
-            className={cn(
-              'rounded-lg border p-4',
-              source.status === 'CONNECTED' ? 'border-success/30 bg-success/5' :
-              source.status === 'ERROR' ? 'border-warning/30 bg-warning/5' :
-              'border-destructive/30 bg-destructive/5'
-            )}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-3">
-                {getStatusIcon(source.status)}
-                <span className="font-medium">{source.name}</span>
+        {sources.map((source) => {
+          const info = API_INFO[source.name];
+          const isEditing = editingKey === source.name;
+
+          return (
+            <div
+              key={source.key}
+              className={cn(
+                'rounded-lg border p-4',
+                source.status === 'CONNECTED' ? 'border-success/30 bg-success/5' :
+                source.status === 'ERROR' ? 'border-warning/30 bg-warning/5' :
+                'border-destructive/30 bg-destructive/5'
+              )}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-3">
+                  {getStatusIcon(source.status)}
+                  <span className="font-medium">{source.name}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={cn(
+                    'text-xs font-mono tracking-wider',
+                    source.status === 'CONNECTED' ? 'text-success' :
+                    source.status === 'ERROR' ? 'text-warning' :
+                    'text-destructive'
+                  )}>
+                    {getStatusLabel(source.status)}
+                  </span>
+                  {info && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => {
+                        if (isEditing) {
+                          setEditingKey(null);
+                          setKeyValue('');
+                        } else {
+                          setEditingKey(source.name);
+                          setKeyValue('');
+                        }
+                      }}
+                    >
+                      <KeyRound className="w-3.5 h-3.5 mr-1" />
+                      {isEditing ? 'Cancelar' : 'Actualizar Key'}
+                    </Button>
+                  )}
+                </div>
               </div>
-              <span className={cn(
-                'text-xs font-mono tracking-wider',
-                source.status === 'CONNECTED' ? 'text-success' :
-                source.status === 'ERROR' ? 'text-warning' :
-                'text-destructive'
-              )}>
-                {getStatusLabel(source.status)}
-              </span>
+
+              <p className="text-xs text-muted-foreground ml-8">{source.description}</p>
+              {source.lastSync && (
+                <p className="text-[10px] text-muted-foreground ml-8 mt-1">
+                  Última sincronización: {new Date(source.lastSync).toLocaleString('es-ES')}
+                </p>
+              )}
+
+              {/* Edit Key Form */}
+              {isEditing && info && (
+                <div className="mt-3 ml-8 p-3 rounded-lg bg-background border border-border space-y-3">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Introduce tu nueva API key para <strong>{source.name}</strong></span>
+                  </div>
+                  <Input
+                    type="password"
+                    placeholder={info.placeholder}
+                    value={keyValue}
+                    onChange={(e) => setKeyValue(e.target.value)}
+                    className="font-mono text-sm"
+                  />
+                  <div className="flex items-center justify-between">
+                    <a
+                      href={info.getUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-xs text-primary hover:underline"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Obtener API key
+                    </a>
+                    <Button
+                      size="sm"
+                      disabled={!keyValue.trim() || savingKey}
+                      onClick={() => handleUpdateKey(source.name)}
+                    >
+                      {savingKey ? <RefreshCw className="w-3.5 h-3.5 mr-1 animate-spin" /> : null}
+                      Guardar Key
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    La key se almacena como secreto cifrado. Nunca se expone en el código.
+                  </p>
+                </div>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground ml-8">{source.description}</p>
-            {source.lastSync && (
-              <p className="text-[10px] text-muted-foreground ml-8 mt-1">
-                Última sincronización: {new Date(source.lastSync).toLocaleString('es-ES')}
-              </p>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="px-4 py-2 bg-muted/10 border-t border-border">
