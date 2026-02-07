@@ -114,6 +114,43 @@ Deno.serve(async (req) => {
     results.apiSports = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
+  // Test 4: RapidAPI Odds API (additional odds source)
+  try {
+    const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
+    if (!rapidApiKey) {
+      results.rapidApiOdds = { success: false, message: 'RAPIDAPI_KEY not configured' };
+    } else {
+      const oddsResponse = await fetch(
+        'https://odds-api1.p.rapidapi.com/scores?fixtureId=id1200255561449537',
+        {
+          method: 'GET',
+          headers: {
+            'x-rapidapi-host': 'odds-api1.p.rapidapi.com',
+            'x-rapidapi-key': rapidApiKey,
+          }
+        }
+      );
+      
+      if (oddsResponse.ok) {
+        const oddsData = await oddsResponse.json();
+        const sportCount = Array.isArray(oddsData) ? oddsData.length : 0;
+        results.rapidApiOdds = { 
+          success: true, 
+          message: `✅ RapidAPI Odds funciona! ${sportCount} deportes disponibles`,
+          data: { sportCount }
+        };
+      } else {
+        const errorText = await oddsResponse.text();
+        results.rapidApiOdds = { 
+          success: false, 
+          message: `❌ RapidAPI Odds error ${oddsResponse.status}: ${errorText.slice(0, 200)}` 
+        };
+      }
+    }
+  } catch (error: unknown) {
+    results.rapidApiOdds = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
+  }
+
   // Summary
   const allSuccess = Object.values(results).every(r => r.success);
   const anySuccess = Object.values(results).some(r => r.success);

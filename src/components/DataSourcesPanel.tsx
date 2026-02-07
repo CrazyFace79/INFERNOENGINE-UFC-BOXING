@@ -30,6 +30,11 @@ const API_INFO: Record<string, { secretName: string; getUrl: string; placeholder
     getUrl: 'https://dashboard.api-football.com/profile/subscription',
     placeholder: 'Pega tu API key de API-Sports',
   },
+  'RapidAPI Odds': {
+    secretName: 'RAPIDAPI_KEY',
+    getUrl: 'https://rapidapi.com/developer/apps',
+    placeholder: 'Pega tu API key de RapidAPI',
+  },
 };
 
 export function DataSourcesPanel() {
@@ -46,9 +51,10 @@ export function DataSourcesPanel() {
       
       if (error || !data) {
         setSources([
-          { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
-          { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA vía RapidAPI', status: 'ERROR' },
-          { name: 'API-Sports MMA', key: 'API_SPORTS_KEY', description: 'Enriquecimiento primario', status: 'ERROR' },
+        { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
+        { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA vía RapidAPI', status: 'ERROR' },
+        { name: 'API-Sports MMA', key: 'API_SPORTS_KEY', description: 'Enriquecimiento primario', status: 'ERROR' },
+        { name: 'RapidAPI Odds', key: 'RAPIDAPI_KEY', description: 'Cuotas adicionales vía RapidAPI', status: 'ERROR' },
         ]);
         return;
       }
@@ -81,12 +87,21 @@ export function DataSourcesPanel() {
         status: apiSportsResult?.success ? 'CONNECTED' : (apiSportsResult ? 'ERROR' : 'MISSING'),
       });
 
+      const rapidApiOddsResult = r.rapidApiOdds;
+      results.push({
+        name: 'RapidAPI Odds',
+        key: 'RAPIDAPI_KEY',
+        description: 'Fuente adicional de cuotas vía RapidAPI (odds-api1)',
+        status: rapidApiOddsResult?.success ? 'CONNECTED' : (rapidApiOddsResult ? 'ERROR' : 'MISSING'),
+      });
+
       setSources(results);
     } catch {
       setSources([
         { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
         { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA', status: 'ERROR' },
         { name: 'API-Sports MMA', key: 'API_SPORTS_KEY', description: 'Enriquecimiento primario', status: 'ERROR' },
+        { name: 'RapidAPI Odds', key: 'RAPIDAPI_KEY', description: 'Cuotas adicionales vía RapidAPI', status: 'ERROR' },
       ]);
     } finally {
       setChecking(false);
