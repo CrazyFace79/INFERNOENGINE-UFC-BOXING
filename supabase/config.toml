@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.check-api-credits]
 verify_jwt = false
+
+[functions.update-api-key]
+verify_jwt = false
