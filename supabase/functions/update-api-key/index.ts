@@ -20,7 +20,20 @@ const TESTABLE_APIS: Record<string, (key: string) => Promise<boolean>> = {
   },
   RAPIDAPI_KEY: async (key: string) => {
     try {
-      const res = await fetch(
+      // Try odds-api1 first (primary RapidAPI source)
+      const res1 = await fetch(
+        "https://odds-api1.p.rapidapi.com/sports",
+        {
+          headers: {
+            "x-rapidapi-key": key,
+            "x-rapidapi-host": "odds-api1.p.rapidapi.com",
+          },
+        }
+      );
+      if (res1.ok) return true;
+
+      // Fallback: try mma-fighter-stats
+      const res2 = await fetch(
         "https://mma-fighter-stats.p.rapidapi.com/fighter?name=Conor+McGregor",
         {
           headers: {
@@ -29,7 +42,7 @@ const TESTABLE_APIS: Record<string, (key: string) => Promise<boolean>> = {
           },
         }
       );
-      return res.ok;
+      return res2.ok;
     } catch {
       return false;
     }
