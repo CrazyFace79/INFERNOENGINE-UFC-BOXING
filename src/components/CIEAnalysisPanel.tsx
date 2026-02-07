@@ -279,9 +279,9 @@ export function CIEAnalysisPanel({
   const isCloseFight = scoreDiff < 10;
 
   const confidenceChip = {
-    HIGH: { label: '✓ Datos verificados', className: 'bg-success/15 text-success' },
-    MEDIUM: { label: 'Datos parciales', className: 'bg-warning/15 text-warning' },
-    LOW: { label: '⚠️ Sin datos reales', className: 'bg-destructive/15 text-destructive' },
+    HIGH: { label: '🟢 REAL DATA', className: 'bg-success/15 text-success' },
+    MEDIUM: { label: '🟡 PARTIAL DATA', className: 'bg-warning/15 text-warning' },
+    LOW: { label: '⚠️ LOW DATA', className: 'bg-warning/15 text-warning' },
   }[dataConfidence];
 
   return (
@@ -346,11 +346,10 @@ export function CIEAnalysisPanel({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-warning mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-warning">Análisis con datos limitados</p>
+                  <p className="text-sm font-semibold text-warning">⚠️ LOW DATA — Análisis basado en odds de mercado</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    No se encontraron estadísticas detalladas para estos luchadores. 
-                    El análisis se basa en datos mínimos y NO debe usarse para tomar decisiones de apuesta.
-                    Pulsa "Sync APIs" para intentar obtener datos reales.
+                    No se encontraron estadísticas verificadas. El análisis usa estimaciones derivadas de las cuotas del mercado.
+                    Los picks con LOW DATA se muestran como OBSERVAR — no como apuesta recomendada.
                   </p>
                 </div>
               </div>

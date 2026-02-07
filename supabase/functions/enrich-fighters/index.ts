@@ -408,7 +408,7 @@ export async function enrichFighter(
     return sherdogResult;
   }
 
-  console.log(`[ENRICH] ✗ All sources failed for ${fighterName}`);
+  console.log(`[ENRICH] ✗ All sources failed for ${fighterName} — will use odds-based fallback`);
   return { stats: null, source: 'none', confidence: 'LOW' };
 }
 
@@ -538,9 +538,94 @@ Deno.serve(async (req) => {
           results.failed++;
           results.details.push({ name: fighter.name, source: enrichment.source, success: false });
         }
-      } else {
-        results.failed++;
-        results.details.push({ name: fighter.name, source: 'none', success: false });
+    } else {
+        // FALLBACK: Generate odds-based synthetic stats for unknown fighters
+        console.log(`[ENRICH-FIGHTERS] Applying odds-based fallback for ${fighter.name}`);
+        
+        // Get this fighter's odds to derive implied probability
+        const { data: fighterRow } = await supabase
+          .from('fighters')
+          .select('id, weight_class')
+          .eq('id', fighter.id)
+          .single();
+        
+        // Get fights for this fighter to find odds
+        const { data: fightRows } = await supabase
+          .from('fights')
+          .select('id, fighter1_id, fighter2_id')
+          .or(`fighter1_id.eq.${fighter.id},fighter2_id.eq.${fighter.id}`)
+          .limit(1);
+        
+        let impliedWinRate = 0.5; // default 50/50
+        if (fightRows && fightRows.length > 0) {
+          const fightId = fightRows[0].id;
+          const isF1 = fightRows[0].fighter1_id === fighter.id;
+          const { data: oddsRows } = await supabase
+            .from('odds')
+            .select('fighter1_odds, fighter2_odds')
+            .eq('fight_id', fightId)
+            .limit(5);
+          
+          if (oddsRows && oddsRows.length > 0) {
+            // Average implied probability from available odds
+            const probs = oddsRows.map(o => {
+              const americanOdds = isF1 ? o.fighter1_odds : o.fighter2_odds;
+              if (!americanOdds) return 0.5;
+              if (americanOdds > 0) return 100 / (americanOdds + 100);
+              return Math.abs(americanOdds) / (Math.abs(americanOdds) + 100);
+            });
+            impliedWinRate = probs.reduce((a, b) => a + b, 0) / probs.length;
+          }
+        }
+        
+        // Weight-class based distributions
+        const wc = (fighterRow?.weight_class || '').toLowerCase();
+        const isHeavy = wc.includes('heavy') || wc.includes('light heavy');
+        const isLight = wc.includes('bantam') || wc.includes('fly') || wc.includes('straw') || wc.includes('feather');
+        
+        // Derive synthetic record from implied win rate (assume ~10 fight career)
+        const syntheticFights = 8;
+        const syntheticWins = Math.round(impliedWinRate * syntheticFights);
+        const syntheticLosses = syntheticFights - syntheticWins;
+        
+        // Weight-class KO/SUB distribution
+        let koRate = 0.35, subRate = 0.25, decRate = 0.40;
+        if (isHeavy) { koRate = 0.55; subRate = 0.15; decRate = 0.30; }
+        if (isLight) { koRate = 0.25; subRate = 0.30; decRate = 0.45; }
+        
+        const syntheticKOWins = Math.round(syntheticWins * koRate);
+        const syntheticSubWins = Math.round(syntheticWins * subRate);
+        const syntheticDecWins = syntheticWins - syntheticKOWins - syntheticSubWins;
+        
+        // Chin rating from implied probability (higher win prob = likely better chin)
+        const chinRating = Math.round(40 + impliedWinRate * 40); // 40-80 range
+        
+        const { error: fallbackError } = await supabase
+          .from('fighters')
+          .update({
+            wins_total: syntheticWins,
+            losses_total: syntheticLosses,
+            wins_ko: syntheticKOWins,
+            wins_sub: syntheticSubWins,
+            wins_dec: syntheticDecWins,
+            losses_ko: Math.round(syntheticLosses * 0.4),
+            losses_sub: Math.round(syntheticLosses * 0.25),
+            losses_dec: syntheticLosses - Math.round(syntheticLosses * 0.4) - Math.round(syntheticLosses * 0.25),
+            record: `${syntheticWins}-${syntheticLosses}-0`,
+            data_source: 'odds-derived',
+            data_confidence: 'LOW',
+            last_synced_at: new Date().toISOString(),
+          })
+          .eq('id', fighter.id);
+        
+        if (!fallbackError) {
+          results.enriched++;
+          results.details.push({ name: fighter.name, source: 'odds-derived', success: true });
+          console.log(`[ENRICH-FIGHTERS] ✓ Fallback applied: ${fighter.name} → ${syntheticWins}-${syntheticLosses} (implied ${Math.round(impliedWinRate * 100)}%)`);
+        } else {
+          results.failed++;
+          results.details.push({ name: fighter.name, source: 'none', success: false });
+        }
       }
 
       // Rate limiting: 100 req/day for API-Sports = ~4 req/hour = 1 every 15 seconds

@@ -54,13 +54,20 @@ const THRESHOLDS = {
 export function calculateDecision(input: DecisionInput): DecisionOutput {
   const reasons: string[] = [];
 
-  // Insufficient data → NO_TOCAR
+  // Insufficient data → NO_TOCAR only if score is truly zero
   if (input.cieScore < THRESHOLDS.MIN_COMBAT_SCORE) {
     return noTocar('Datos insuficientes para análisis fiable', ['Datos insuficientes para ambos peleadores']);
   }
 
+  // LOW data confidence → OBSERVAR (not blocked), allow user to see the analysis
   if (input.dataConfidence === 'LOW') {
-    return noTocar('Datos insuficientes para análisis fiable', ['Confianza de datos baja']);
+    if (input.edge !== null && input.edge >= THRESHOLDS.EDGE_MIN_APOSTAR && input.cieScore >= THRESHOLDS.CIE_MIN_OBSERVAR) {
+      return observar(
+        `Datos limitados — análisis basado en odds de mercado`,
+        ['⚠️ Datos estimados desde odds (no verificados)', `Edge detectado: ${input.edge.toFixed(1)}%`]
+      );
+    }
+    return observar('Datos limitados — esperando confirmación de mercado', ['Confianza de datos baja — análisis basado en estimaciones']);
   }
 
   // No market → NO_TOCAR
