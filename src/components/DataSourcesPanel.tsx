@@ -25,6 +25,11 @@ const API_INFO: Record<string, { secretName: string; getUrl: string; placeholder
     getUrl: 'https://rapidapi.com/developer/apps',
     placeholder: 'Pega tu API key de RapidAPI',
   },
+  'API-Sports MMA': {
+    secretName: 'API_SPORTS_KEY',
+    getUrl: 'https://dashboard.api-football.com/profile/subscription',
+    placeholder: 'Pega tu API key de API-Sports',
+  },
 };
 
 export function DataSourcesPanel() {
@@ -41,8 +46,9 @@ export function DataSourcesPanel() {
       
       if (error || !data) {
         setSources([
-          { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC, líneas de apertura, alineación de mercado', status: 'ERROR' },
-          { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas de luchadores, historial, eventos', status: 'ERROR' },
+          { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
+          { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA vía RapidAPI', status: 'ERROR' },
+          { name: 'API-Sports MMA', key: 'API_SPORTS_KEY', description: 'Enriquecimiento primario', status: 'ERROR' },
         ]);
         return;
       }
@@ -50,7 +56,7 @@ export function DataSourcesPanel() {
       const results: DataSourceStatus[] = [];
       const r = data.results || {};
 
-      // test-apis returns an object: { theOddsApi: {...}, rapidApiMma: {...}, ... }
+      // test-apis returns: { theOddsApi, rapidApiMma, apiSports }
       const oddsResult = r.theOddsApi;
       results.push({
         name: 'The Odds API',
@@ -63,8 +69,16 @@ export function DataSourcesPanel() {
       results.push({
         name: 'RapidAPI MMA Stats',
         key: 'RAPIDAPI_KEY',
-        description: 'Estadísticas de luchadores, historial de peleas, datos de eventos',
+        description: 'Estadísticas de luchadores vía RapidAPI (Tapology)',
         status: mmaResult?.success ? 'CONNECTED' : (mmaResult ? 'ERROR' : 'MISSING'),
+      });
+
+      const apiSportsResult = r.apiSports;
+      results.push({
+        name: 'API-Sports MMA',
+        key: 'API_SPORTS_KEY',
+        description: 'Fuente primaria de enriquecimiento de luchadores (100 req/día)',
+        status: apiSportsResult?.success ? 'CONNECTED' : (apiSportsResult ? 'ERROR' : 'MISSING'),
       });
 
       setSources(results);
@@ -72,6 +86,7 @@ export function DataSourcesPanel() {
       setSources([
         { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
         { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA', status: 'ERROR' },
+        { name: 'API-Sports MMA', key: 'API_SPORTS_KEY', description: 'Enriquecimiento primario', status: 'ERROR' },
       ]);
     } finally {
       setChecking(false);
