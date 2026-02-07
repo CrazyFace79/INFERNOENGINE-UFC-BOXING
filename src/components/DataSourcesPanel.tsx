@@ -42,7 +42,7 @@ export function DataSourcesPanel() {
       if (error || !data) {
         setSources([
           { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC, líneas de apertura, alineación de mercado', status: 'ERROR' },
-          { name: 'RapidAPI MMA', key: 'RAPIDAPI_KEY', description: 'Estadísticas de luchadores, historial, eventos', status: 'ERROR' },
+          { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas de luchadores, historial, eventos', status: 'ERROR' },
         ]);
         return;
       }
@@ -71,7 +71,7 @@ export function DataSourcesPanel() {
     } catch {
       setSources([
         { name: 'The Odds API', key: 'THE_ODDS_API_KEY', description: 'Cuotas UFC', status: 'ERROR' },
-        { name: 'RapidAPI MMA', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA', status: 'ERROR' },
+        { name: 'RapidAPI MMA Stats', key: 'RAPIDAPI_KEY', description: 'Estadísticas MMA', status: 'ERROR' },
       ]);
     } finally {
       setChecking(false);
