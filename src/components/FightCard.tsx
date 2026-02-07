@@ -24,7 +24,6 @@ interface FightCardProps {
   isActive?: boolean;
   isDefensiveDay?: boolean;
   riskBlocked?: boolean;
-  ownerModeActive?: boolean;
 }
 
 export function FightCard({
@@ -33,11 +32,10 @@ export function FightCard({
   isActive = false,
   isDefensiveDay = false,
   riskBlocked = false,
-  ownerModeActive = false,
 }: FightCardProps) {
   const showMarket = !!fight.market_evaluation && fight.market_evaluation.block_reason !== 'NO_MARKET';
   const showBetCTA = decision.showBetCTA && !isDefensiveDay && !riskBlocked;
-  const isNoApostar = decision.decision !== 'APOSTAR';
+  const isNoTocar = decision.decision === 'NO_TOCAR';
 
   return (
     <div
@@ -73,7 +71,7 @@ export function FightCard({
         {decision.marketTrap && <MarketTrapAlert trap={decision.marketTrap} />}
 
         {/* Why Discarded */}
-        {isNoApostar && decision.discardedReasons.length > 0 && (
+        {isNoTocar && decision.discardedReasons.length > 0 && (
           <WhyDiscarded
             reasons={decision.discardedReasons}
             fighterName={fight.fighter1_name}
@@ -115,12 +113,12 @@ export function FightCard({
         ) : (
           <div className="p-4 bg-muted/20 rounded-lg text-center">
             <Brain className="w-6 h-6 mx-auto mb-2 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Datos insuficientes para análisis</p>
+            <p className="text-sm text-muted-foreground">Datos insuficientes para análisis fiable</p>
           </div>
         )}
 
         {/* Market Engine */}
-        {showMarket && fight.market_evaluation && (ownerModeActive || !isNoApostar) && (
+        {showMarket && fight.market_evaluation && (
           <MarketEnginePanel
             pickType={fight.market_evaluation.pick_type}
             betAllowed={decision.showBetCTA && !isDefensiveDay}

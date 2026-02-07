@@ -1,11 +1,11 @@
 /**
- * INFERNO DECISION ENGINE v3.0 — STABILIZED
+ * INFERNO DECISION ENGINE v4.0 — PADRE RULES
  * 
- * Only two states: APOSTAR or NO_APOSTAR
- * NO ambiguous states. NO fake confidence.
+ * Three states: APOSTAR, OBSERVAR, NO_TOCAR
+ * No ambiguous states. No fake confidence.
  */
 
-export type DecisionState = 'APOSTAR' | 'NO_APOSTAR';
+export type DecisionState = 'APOSTAR' | 'OBSERVAR' | 'NO_TOCAR';
 
 export interface MarketTrap {
   type: 'FAVORITO_INFLADO' | 'STEAM_FALSO' | 'MOVIMIENTO_SOSPECHOSO' | 'CUOTA_ANZUELO';
@@ -40,6 +40,7 @@ export interface DecisionOutput {
 
 const THRESHOLDS = {
   CIE_MIN_APOSTAR: 72,
+  CIE_MIN_OBSERVAR: 55,
   EDGE_MIN_APOSTAR: 5.0,
   EV_MIN_APOSTAR: 6.0,
   MIN_BOOKMAKERS_APOSTAR: 3,
@@ -47,44 +48,52 @@ const THRESHOLDS = {
 };
 
 /**
- * Main decision calculation — binary: APOSTAR or NO_APOSTAR
+ * Main decision calculation — APOSTAR / OBSERVAR / NO_TOCAR
  */
 export function calculateDecision(input: DecisionInput): DecisionOutput {
   const reasons: string[] = [];
-  const discardedReasons: string[] = [];
 
-  // Insufficient data → NO_APOSTAR
+  // Insufficient data → NO_TOCAR
   if (input.cieScore < THRESHOLDS.MIN_COMBAT_SCORE) {
-    return noApostar('Datos insuficientes para análisis fiable', ['Datos insuficientes para ambos peleadores']);
+    return noTocar('Datos insuficientes para análisis fiable', ['Datos insuficientes para ambos peleadores']);
   }
 
   if (input.dataConfidence === 'LOW') {
-    return noApostar('Datos insuficientes para análisis fiable', ['Confianza de datos baja']);
+    return noTocar('Datos insuficientes para análisis fiable', ['Confianza de datos baja']);
   }
 
-  // No market → NO_APOSTAR
+  // No market → NO_TOCAR
   if (input.edge === null) {
-    return noApostar('Sin cuotas disponibles', ['Sin mercado disponible']);
+    return noTocar('Sin cuotas disponibles', ['Sin mercado disponible']);
   }
 
-  // Edge insufficient → NO_APOSTAR
+  // Edge insufficient but CIE decent → OBSERVAR
   if (input.edge < THRESHOLDS.EDGE_MIN_APOSTAR) {
-    return noApostar(`Edge insuficiente (${input.edge.toFixed(1)}%)`, [`Edge insuficiente (${input.edge.toFixed(1)}%)`]);
+    if (input.cieScore >= THRESHOLDS.CIE_MIN_OBSERVAR) {
+      return observar(`Edge insuficiente (${input.edge.toFixed(1)}%) — CIE aceptable`, [
+        `Edge bajo (${input.edge.toFixed(1)}%)`,
+        `CIE score: ${input.cieScore}/120`,
+      ]);
+    }
+    return noTocar(`Edge insuficiente (${input.edge.toFixed(1)}%)`, [`Edge insuficiente (${input.edge.toFixed(1)}%)`]);
   }
 
-  // EV too low → NO_APOSTAR
+  // EV too low → OBSERVAR
   if (input.ev === null || input.ev < THRESHOLDS.EV_MIN_APOSTAR) {
-    return noApostar(`EV insuficiente (${input.ev?.toFixed(1) ?? 'N/D'}%)`, [`EV bajo (${input.ev?.toFixed(1) ?? 'N/D'}%)`]);
+    return observar(`EV insuficiente (${input.ev?.toFixed(1) ?? 'N/D'}%)`, [`EV bajo (${input.ev?.toFixed(1) ?? 'N/D'}%)`]);
   }
 
-  // Not enough bookmakers → NO_APOSTAR
+  // Not enough bookmakers → OBSERVAR
   if (input.bookmakerCount < THRESHOLDS.MIN_BOOKMAKERS_APOSTAR) {
-    return noApostar(`Pocas casas de apuestas (${input.bookmakerCount})`, [`Pocas casas (${input.bookmakerCount})`]);
+    return observar(`Pocas casas de apuestas (${input.bookmakerCount})`, [`Pocas casas (${input.bookmakerCount})`]);
   }
 
-  // CIE too low → NO_APOSTAR
+  // CIE too low → NO_TOCAR
   if (input.cieScore < THRESHOLDS.CIE_MIN_APOSTAR) {
-    return noApostar(`Combat Score insuficiente (${input.cieScore}/120)`, [`CIE score bajo (${input.cieScore}/120)`]);
+    if (input.cieScore >= THRESHOLDS.CIE_MIN_OBSERVAR) {
+      return observar(`Combat Score moderado (${input.cieScore}/120)`, [`CIE score moderado (${input.cieScore}/120)`]);
+    }
+    return noTocar(`Combat Score insuficiente (${input.cieScore}/120)`, [`CIE score bajo (${input.cieScore}/120)`]);
   }
 
   // ALL criteria met → APOSTAR
@@ -106,9 +115,23 @@ export function calculateDecision(input: DecisionInput): DecisionOutput {
   };
 }
 
-function noApostar(reason: string, discarded: string[]): DecisionOutput {
+function noTocar(reason: string, discarded: string[]): DecisionOutput {
   return {
-    decision: 'NO_APOSTAR',
+    decision: 'NO_TOCAR',
+    reason,
+    reasons: [],
+    discardedReasons: discarded,
+    marketTrap: null,
+    edgePostMarket: null,
+    oddsVolatility: null,
+    canExport: false,
+    showBetCTA: false,
+  };
+}
+
+function observar(reason: string, discarded: string[]): DecisionOutput {
+  return {
+    decision: 'OBSERVAR',
     reason,
     reasons: [],
     discardedReasons: discarded,

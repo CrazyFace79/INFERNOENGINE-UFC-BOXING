@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { Shield, TrendingUp, Zap, Save, RefreshCw, DollarSign, Percent, BarChart3, Key } from 'lucide-react';
-import { ApiCreditsMonitor } from '@/components/ApiCreditsMonitor';
+import { Shield, TrendingUp, Zap, Save, RefreshCw, DollarSign, Percent, BarChart3, Database } from 'lucide-react';
+import { DataSourcesPanel } from '@/components/DataSourcesPanel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { type RiskMode, getRiskModeConfig } from '@/lib/engines/riskManager';
-import { getQualityGateContext } from '@/lib/engines/qualityGate';
 
-// Mode configurations
 const MODE_CONFIGS: Record<RiskMode, {
   minEV: number;
   minOdds: number;
@@ -33,7 +31,6 @@ export function SettingsPage() {
 
   const handleSave = async () => {
     setSaving(true);
-    // In production, save to Supabase or localStorage
     await new Promise(r => setTimeout(r, 500));
     toast.success('Configuración guardada');
     setSaving(false);
@@ -91,15 +88,23 @@ export function SettingsPage() {
 
   return (
     <div className="container py-8 max-w-4xl">
-      {/* Header */}
       <div className="mb-8">
-        <h1 className="font-display text-5xl tracking-wider mb-2">
+        <h1 className="font-display text-4xl tracking-wider mb-2">
           CONFIGURACIÓN
         </h1>
         <p className="text-muted-foreground">
-          Ajusta tu modo de riesgo y parámetros de apuesta
+          Fuentes de datos y parámetros del sistema
         </p>
       </div>
+
+      {/* Data Sources — TOP PRIORITY */}
+      <section className="mb-8">
+        <h2 className="font-display text-2xl mb-4 flex items-center gap-2">
+          <Database className="w-5 h-5 text-primary" />
+          FUENTES DE DATOS
+        </h2>
+        <DataSourcesPanel />
+      </section>
 
       {/* Risk Mode Section */}
       <section className="mb-8">
@@ -107,7 +112,6 @@ export function SettingsPage() {
           <BarChart3 className="w-5 h-5 text-primary" />
           MODO DE RIESGO
         </h2>
-
         <div className="grid md:grid-cols-3 gap-4">
           <ModeCard m="CONSERVADOR" icon={Shield} color="success" />
           <ModeCard m="NORMAL" icon={TrendingUp} color="warning" />
@@ -121,7 +125,6 @@ export function SettingsPage() {
           <h3 className="font-display text-xl mb-4">PARÁMETROS ACTIVOS ({mode})</h3>
           
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Quality Gate */}
             <div>
               <h4 className="text-sm text-muted-foreground uppercase mb-3 flex items-center gap-2">
                 <Shield className="w-4 h-4" /> Quality Gate
@@ -146,7 +149,6 @@ export function SettingsPage() {
               </div>
             </div>
 
-            {/* Risk Manager */}
             <div>
               <h4 className="text-sm text-muted-foreground uppercase mb-3 flex items-center gap-2">
                 <Percent className="w-4 h-4" /> Risk Manager
@@ -212,15 +214,6 @@ export function SettingsPage() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* API Credits Monitor */}
-      <section className="mb-8">
-        <h2 className="font-display text-2xl mb-4 flex items-center gap-2">
-          <Key className="w-5 h-5 text-primary" />
-          CRÉDITOS API
-        </h2>
-        <ApiCreditsMonitor />
       </section>
 
       {/* Actions */}
