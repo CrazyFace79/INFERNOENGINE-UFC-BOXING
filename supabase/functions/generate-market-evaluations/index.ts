@@ -1,16 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// LAUNCH MODE thresholds — lowered to allow real picks
 const MARKET_THRESHOLDS = {
-  MIN_COMBAT_SCORE: 60,
-  MIN_EV: 6,
-  MIN_KELLY: 1.25,
-  MIN_BOOKMAKERS: 3,
+  MIN_COMBAT_SCORE: 55,       // was 60
+  MIN_EV: 3,                  // was 6
+  MIN_KELLY: 0.5,             // was 1.25
+  MIN_BOOKMAKERS: 2,          // was 3
   KILL_SHOT_COMBAT_SCORE: 75,
   KILL_SHOT_EV: 8,
 };
@@ -51,7 +51,9 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get combat reads that don't have market evaluations yet
+    // Delete existing evaluations to regenerate fresh
+    await supabase.from('market_evaluations').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+
     const { data: combatReads, error: readsError } = await supabase
       .from('combat_reads')
       .select(`
@@ -68,17 +70,9 @@ Deno.serve(async (req) => {
     if (readsError) throw readsError;
 
     let generated = 0;
+    let betAllowedCount = 0;
 
     for (const read of combatReads || []) {
-      // Check if already has evaluation
-      const { data: existing } = await supabase
-        .from('market_evaluations')
-        .select('id')
-        .eq('combat_read_id', read.id)
-        .single();
-
-      if (existing) continue;
-
       // Get odds for this fight
       const { data: oddsData } = await supabase
         .from('odds')
@@ -86,7 +80,6 @@ Deno.serve(async (req) => {
         .eq('fight_id', read.fight_id);
 
       if (!oddsData || oddsData.length === 0) {
-        // No market available - still create evaluation showing no market
         await supabase
           .from('market_evaluations')
           .insert({
@@ -111,7 +104,7 @@ Deno.serve(async (req) => {
       
       for (const odds of oddsData) {
         const pickOdds = isF1Winner ? odds.fighter1_odds : odds.fighter2_odds;
-        if (pickOdds > bestOdds) {
+        if (pickOdds !== null && pickOdds > bestOdds) {
           bestOdds = pickOdds;
           bestBookmaker = odds.bookmaker;
         }
@@ -158,6 +151,8 @@ Deno.serve(async (req) => {
         betAllowed = true;
       }
 
+      if (betAllowed) betAllowedCount++;
+
       await supabase
         .from('market_evaluations')
         .insert({
@@ -183,7 +178,9 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: `💰 Generated ${generated} market evaluations`,
+        message: `💰 Generated ${generated} market evaluations (${betAllowedCount} bet-allowed)`,
+        generated,
+        betAllowed: betAllowedCount,
         timestamp: new Date().toISOString()
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

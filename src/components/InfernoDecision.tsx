@@ -46,7 +46,7 @@ const decisionConfig: Record<DecisionState, {
   },
   NO_TOCAR: {
     icon: XCircle,
-    label: 'NO TOCAR',
+    label: 'SIN EDGE AÚN',
     bgClass: 'bg-destructive/20 border-destructive/50',
     textClass: 'text-destructive',
     iconClass: 'text-destructive',
@@ -162,7 +162,7 @@ export function InfernoDecision({
       {discardedReasons.length > 0 && decision !== 'APOSTAR' && (
         <div className="px-4 py-3 border-t border-border/50 bg-muted/10">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">
-            {decision === 'OBSERVAR' ? 'Razones para observar' : 'Por qué no tocar'}
+            {decision === 'OBSERVAR' ? 'Razones para observar' : 'Qué falta para apostar'}
           </p>
           <ul className="space-y-1">
             {discardedReasons.map((r, i) => (
@@ -179,7 +179,7 @@ export function InfernoDecision({
       {decision === 'NO_TOCAR' && (
         <div className="px-4 py-2 border-t border-border/50 bg-muted/20">
           <p className="text-[10px] text-muted-foreground text-center italic">
-            Alta probabilidad ≠ buena apuesta
+            Sin edge suficiente — esperando confirmación de mercado
           </p>
         </div>
       )}

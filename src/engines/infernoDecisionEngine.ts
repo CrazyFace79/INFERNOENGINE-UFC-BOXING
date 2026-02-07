@@ -38,12 +38,13 @@ export interface DecisionOutput {
   showBetCTA: boolean;
 }
 
+// LAUNCH MODE thresholds — adapted for real data availability
 const THRESHOLDS = {
-  CIE_MIN_APOSTAR: 72,
+  CIE_MIN_APOSTAR: 65,        // was 72
   CIE_MIN_OBSERVAR: 55,
-  EDGE_MIN_APOSTAR: 5.0,
-  EV_MIN_APOSTAR: 6.0,
-  MIN_BOOKMAKERS_APOSTAR: 3,
+  EDGE_MIN_APOSTAR: 3.0,      // was 5.0
+  EV_MIN_APOSTAR: 3.0,        // was 6.0
+  MIN_BOOKMAKERS_APOSTAR: 2,   // was 3
   MIN_COMBAT_SCORE: 1,
 };
 
