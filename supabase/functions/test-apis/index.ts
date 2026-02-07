@@ -46,31 +46,41 @@ Deno.serve(async (req) => {
     if (!rapidApiKey) {
       results.rapidApiMma = { success: false, message: 'RAPIDAPI_KEY not configured' };
     } else {
-      // Use the actual endpoint from enrich-fighters: mma-fighter-stats.p.rapidapi.com
-      const mmaResponse = await fetch(
-        'https://mma-fighter-stats.p.rapidapi.com/fighter?name=Conor+McGregor',
-        {
+      // Use mma-stats.p.rapidapi.com endpoint
+      // Try multiple endpoints to find the working one
+      const endpoints = [
+        'https://mma-stats.p.rapidapi.com/fighters?limit=1',
+        'https://mma-stats.p.rapidapi.com/rankings',
+        'https://mma-stats.p.rapidapi.com/events',
+      ];
+      
+      let mmaSuccess = false;
+      let mmaMessage = '';
+      
+      for (const url of endpoints) {
+        const mmaResponse = await fetch(url, {
           method: 'GET',
           headers: {
-            'x-rapidapi-host': 'mma-fighter-stats.p.rapidapi.com',
+            'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
             'x-rapidapi-key': rapidApiKey,
           }
+        });
+        
+        if (mmaResponse.ok) {
+          const mmaData = await mmaResponse.json();
+          const endpoint = url.split('.com')[1];
+          mmaSuccess = true;
+          mmaMessage = `✅ RapidAPI MMA Stats funciona! (${endpoint})`;
+          results.rapidApiMma = { success: true, message: mmaMessage, data: { endpoint } };
+          break;
+        } else {
+          const errorText = await mmaResponse.text();
+          mmaMessage = `❌ RapidAPI MMA error ${mmaResponse.status} on ${url.split('.com')[1]}: ${errorText.slice(0, 100)}`;
         }
-      );
+      }
       
-      if (mmaResponse.ok) {
-        const mmaData = await mmaResponse.json();
-        results.rapidApiMma = { 
-          success: true, 
-          message: `✅ RapidAPI MMA Stats funciona!`,
-          data: { name: mmaData?.name, record: mmaData?.record }
-        };
-      } else {
-        const errorText = await mmaResponse.text();
-        results.rapidApiMma = { 
-          success: false, 
-          message: `❌ RapidAPI MMA error ${mmaResponse.status}: ${errorText.slice(0, 200)}` 
-        };
+      if (!mmaSuccess) {
+        results.rapidApiMma = { success: false, message: mmaMessage };
       }
     }
   } catch (error: unknown) {

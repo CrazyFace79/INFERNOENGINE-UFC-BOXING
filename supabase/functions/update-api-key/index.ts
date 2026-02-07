@@ -32,13 +32,13 @@ const TESTABLE_APIS: Record<string, (key: string) => Promise<boolean>> = {
       );
       if (res1.ok) return true;
 
-      // Fallback: try mma-fighter-stats
+      // Fallback: try mma-stats
       const res2 = await fetch(
-        "https://mma-fighter-stats.p.rapidapi.com/fighter?name=Conor+McGregor",
+        "https://mma-stats.p.rapidapi.com/fighter?name=Conor+McGregor",
         {
           headers: {
             "x-rapidapi-key": key,
-            "x-rapidapi-host": "mma-fighter-stats.p.rapidapi.com",
+            "x-rapidapi-host": "mma-stats.p.rapidapi.com",
           },
         }
       );
