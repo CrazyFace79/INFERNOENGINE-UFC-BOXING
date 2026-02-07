@@ -8,6 +8,7 @@ const corsHeaders = {
 interface OddsApiEvent {
   id: string;
   sport_key: string;
+  sport_title: string;
   commence_time: string;
   home_team: string;
   away_team: string;
@@ -74,15 +75,18 @@ async function fetchRapidApiEventData(dateKey: string, rapidApiKey: string): Pro
 
     if (!response.ok) {
       console.log(`[RAPIDAPI] No data for ${formattedDate}: ${response.status}`);
+      rapidApiCache.set(formattedDate, []);
       return [];
     }
 
     const data = await response.json();
     const fights = Array.isArray(data) ? data : [];
+    console.log(`[RAPIDAPI] Got ${fights.length} fights for ${formattedDate}`);
     rapidApiCache.set(formattedDate, fights);
     return fights;
   } catch (error) {
     console.error(`[RAPIDAPI] Error:`, error);
+    rapidApiCache.set(formattedDate, []);
     return [];
   }
 }
@@ -130,7 +134,6 @@ function extractFighterStats(fighter: RapidApiFighter) {
   const loseStreak = parseIntSafe(fighter["Current Lose Streak"]);
   const streak = winStreak > 0 ? winStreak : (loseStreak > 0 ? -loseStreak : 0);
 
-  // Validate: if wins+losses are 0, this is bad data
   const hasRealData = (wins + losses) > 0;
 
   return {
@@ -145,7 +148,7 @@ function extractFighterStats(fighter: RapidApiFighter) {
   };
 }
 
-// Local database for top fighters (instant, no API calls)
+// Local database for top fighters
 const FIGHTERS: Record<string, [number,number,number,number,number,number,number,number,number,number,string?]> = {
   "alex pereira":[12,2,0,10,0,2,0,0,2,8,"Orthodox"],
   "magomed ankalaev":[19,1,1,10,1,8,1,0,0,13],
@@ -205,6 +208,7 @@ const FIGHTERS: Record<string, [number,number,number,number,number,number,number
   "christian echols":[7,2,0,3,3,1,1,0,1,3],
   "shamil musaev":[18,0,0,6,7,5,0,0,0,18],
   "ramazan kuramagomedov":[14,0,0,3,3,8,0,0,0,14],
+  "michael chandler":[23,8,0,11,7,5,3,2,3,-1],
 };
 
 function getLocalFighterData(name: string) {
@@ -222,13 +226,29 @@ function getLocalFighterData(name: string) {
   };
 }
 
+// ============= SPORT DETECTION =============
+// The Odds API uses sport_key "mma_mixed_martial_arts" for everything.
+// We detect UFC vs other promotions from fighter names and event context.
+
+function detectSport(event: OddsApiEvent): string {
+  const title = (event.sport_title || '').toLowerCase();
+  if (title.includes('ufc')) return 'ufc';
+  if (title.includes('boxing')) return 'boxing';
+  if (title.includes('bellator')) return 'bellator';
+  if (title.includes('pfl')) return 'pfl';
+  if (title.includes('one')) return 'one_championship';
+  // Default: use sport_key
+  if (event.sport_key === 'mma_mixed_martial_arts') return 'mma';
+  return event.sport_key || 'mma';
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   const startTime = Date.now();
-  console.log('[SYNC] Starting MMA sync with ODDS PERSISTENCE...');
+  console.log('[SYNC] Starting MMA sync...');
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -264,7 +284,6 @@ Deno.serve(async (req) => {
     const mmaEvents: OddsApiEvent[] = await mmaResponse.json();
     console.log(`[SYNC] Got ${mmaEvents.length} events from Odds API`);
 
-    // Log remaining API credits
     const remainingCredits = mmaResponse.headers.get('x-requests-remaining');
     const usedCredits = mmaResponse.headers.get('x-requests-used');
     console.log(`[SYNC] Odds API credits: used=${usedCredits}, remaining=${remainingCredits}`);
@@ -272,7 +291,7 @@ Deno.serve(async (req) => {
     const MAX_EVENTS = 15;
     const eventsToProcess = mmaEvents.slice(0, MAX_EVENTS);
     
-    // Pre-fetch RapidAPI data by date
+    // Pre-fetch RapidAPI MMA Stats data by date
     const dateSet = new Set<string>();
     eventsToProcess.forEach(e => dateSet.add(e.commence_time.split('T')[0]));
     
@@ -284,7 +303,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Process in parallel batches
+    // Process in batches
     const BATCH_SIZE = 5;
     for (let i = 0; i < eventsToProcess.length; i += BATCH_SIZE) {
       const batch = eventsToProcess.slice(i, i + BATCH_SIZE);
@@ -294,12 +313,14 @@ Deno.serve(async (req) => {
         const f1Name = event.home_team;
         const f2Name = event.away_team;
         const rapidApiData = rapidApiDataByDate.get(dateKey) || [];
+        const detectedSport = detectSport(event);
 
-        // Get fighter stats
+        // Get fighter stats from RapidAPI MMA Stats
         let f1Stats = null, f2Stats = null;
         let f1Source = 'the-odds-api', f2Source = 'the-odds-api';
-        let f1Confidence = 'LOW', f2Confidence = 'LOW';
+        let f1Confidence: string = 'LOW', f2Confidence: string = 'LOW';
 
+        // Try RapidAPI MMA Stats first
         const f1RapidApi = findFighterInRapidApiData(f1Name, rapidApiData);
         const f2RapidApi = findFighterInRapidApiData(f2Name, rapidApiData);
         
@@ -310,6 +331,7 @@ Deno.serve(async (req) => {
             f1Source = 'rapidapi-mma-stats';
             f1Confidence = 'HIGH';
             results.enriched++;
+            console.log(`[SYNC] ✓ RapidAPI stats for ${f1Name}: ${stats.record}`);
           }
         }
         if (f2RapidApi) {
@@ -319,6 +341,7 @@ Deno.serve(async (req) => {
             f2Source = 'rapidapi-mma-stats';
             f2Confidence = 'HIGH';
             results.enriched++;
+            console.log(`[SYNC] ✓ RapidAPI stats for ${f2Name}: ${stats.record}`);
           }
         }
 
@@ -330,6 +353,7 @@ Deno.serve(async (req) => {
             f1Source = 'local-database';
             f1Confidence = 'HIGH';
             results.enriched++;
+            console.log(`[SYNC] ✓ Local DB for ${f1Name}: ${local.record}`);
           }
         }
         if (!f2Stats) {
@@ -339,16 +363,29 @@ Deno.serve(async (req) => {
             f2Source = 'local-database';
             f2Confidence = 'HIGH';
             results.enriched++;
+            console.log(`[SYNC] ✓ Local DB for ${f2Name}: ${local.record}`);
           }
         }
 
-        // Upsert event
+        // If still no data, DON'T generate fake records
+        if (!f1Stats) {
+          console.log(`[SYNC] ✗ No data for ${f1Name} — keeping as LOW confidence`);
+        }
+        if (!f2Stats) {
+          console.log(`[SYNC] ✗ No data for ${f2Name} — keeping as LOW confidence`);
+        }
+
+        // Upsert event with correct sport label
+        const eventName = detectedSport === 'mma' 
+          ? `MMA Event - ${dateKey}` 
+          : `${detectedSport.toUpperCase()} - ${dateKey}`;
+        
         const { data: eventData } = await supabase
           .from('events')
           .upsert({
             external_id: `mma_${dateKey}`,
-            name: `MMA Event - ${dateKey}`,
-            sport: 'ufc',
+            name: eventName,
+            sport: detectedSport,
             event_date: event.commence_time,
             status: 'upcoming',
             data_source: 'the-odds-api',
@@ -360,12 +397,12 @@ Deno.serve(async (req) => {
         if (!eventData) return;
         results.events++;
 
-        // Upsert fighters - DO NOT default to 0 if no real data
+        // Upsert fighters — NO fake data, use null/0 if no real stats
         const [f1Result, f2Result] = await Promise.all([
           supabase.from('fighters').upsert({
             external_id: `fighter_${f1Name.toLowerCase().replace(/\s/g, '_')}`,
             name: f1Name,
-            sport: 'ufc',
+            sport: detectedSport,
             age: f1Stats?.age || null,
             stance: f1Stats?.stance || null,
             record: f1Stats?.record || null,
@@ -386,7 +423,7 @@ Deno.serve(async (req) => {
           supabase.from('fighters').upsert({
             external_id: `fighter_${f2Name.toLowerCase().replace(/\s/g, '_')}`,
             name: f2Name,
-            sport: 'ufc',
+            sport: detectedSport,
             age: f2Stats?.age || null,
             stance: f2Stats?.stance || null,
             record: f2Stats?.record || null,
@@ -430,10 +467,9 @@ Deno.serve(async (req) => {
         if (!fightData) return;
         results.fights++;
 
-        // *** CRITICAL: PERSIST ALL ODDS — NOT limited to 3 ***
+        // Persist ALL odds
         const bookmakers = event.bookmakers || [];
         if (bookmakers.length === 0) {
-          console.log(`[SYNC] WARNING: No bookmakers for ${f1Name} vs ${f2Name}`);
           results.oddsSkipped++;
         }
 
@@ -457,15 +493,9 @@ Deno.serve(async (req) => {
               last_update: bm.last_update
             }, { onConflict: 'fight_id,bookmaker' });
             
-            if (oddsError) {
-              console.error(`[SYNC] Odds upsert error for ${bm.title}:`, oddsError);
-            } else {
-              results.odds++;
-            }
+            if (!oddsError) results.odds++;
           }
         }
-
-        console.log(`[SYNC] ${f1Name} vs ${f2Name}: ${bookmakers.length} bookmakers, ${results.odds} odds saved`);
       }));
     }
 
@@ -476,7 +506,7 @@ Deno.serve(async (req) => {
       success: true, 
       ...results,
       duration_ms: duration,
-      message: `Synced ${results.fights} fights, ${results.odds} odds in ${(duration/1000).toFixed(1)}s`
+      message: `Synced ${results.fights} fights, ${results.odds} odds, ${results.enriched} enriched in ${(duration/1000).toFixed(1)}s`
     }), { 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
     });

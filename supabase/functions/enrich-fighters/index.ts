@@ -64,7 +64,6 @@ async function fetchApiSportsCareer(fighterId: number, apiKey: string): Promise<
   try {
     console.log(`[API-SPORTS] Fetching career for fighter ID: ${fighterId}`);
     
-    // Try the fights endpoint to calculate record
     const response = await fetch(`https://v1.mma.api-sports.io/fights?fighter=${fighterId}`, {
       headers: {
         'x-rapidapi-host': 'v1.mma.api-sports.io',
@@ -84,7 +83,6 @@ async function fetchApiSportsCareer(fighterId: number, apiKey: string): Promise<
     
     if (fights.length === 0) return null;
     
-    // Calculate record from fights
     let wins = 0, losses = 0, draws = 0;
     let wins_ko = 0, wins_sub = 0, wins_dec = 0;
     let losses_ko = 0, losses_sub = 0, losses_dec = 0;
@@ -140,7 +138,6 @@ async function searchApiSports(fighterName: string, apiKey: string): Promise<Enr
     console.log(`[API-SPORTS] Searching: ${fighterName}`);
     const encodedName = encodeURIComponent(fighterName);
     
-    // Step 1: Search for fighter to get ID
     const response = await fetch(`https://v1.mma.api-sports.io/fighters?search=${encodedName}`, {
       headers: {
         'x-rapidapi-host': 'v1.mma.api-sports.io',
@@ -163,7 +160,6 @@ async function searchApiSports(fighterName: string, apiKey: string): Promise<Enr
       return { stats: null, source: 'api-sports', confidence: 'LOW' };
     }
 
-    // Find best match
     const normalizedSearch = fighterName.toLowerCase().trim();
     const match = fighters.find(f => 
       f.name?.toLowerCase().trim() === normalizedSearch ||
@@ -173,7 +169,6 @@ async function searchApiSports(fighterName: string, apiKey: string): Promise<Enr
 
     console.log(`[API-SPORTS] Found: "${fighterName}" -> "${match.name}" (ID: ${match.id})`);
     
-    // Step 2: Fetch detailed career data using fighter ID
     if (match.id) {
       const stats = await fetchApiSportsCareer(match.id, apiKey);
       if (stats) {
@@ -188,7 +183,6 @@ async function searchApiSports(fighterName: string, apiKey: string): Promise<Enr
       }
     }
     
-    // Fallback to basic data if stats fetch fails
     apiSportsCache.set(cacheKey, match);
     return { stats: parseApiSportsFighter(match), source: 'api-sports', confidence: 'MEDIUM' };
 
@@ -224,7 +218,7 @@ function parseApiSportsFighter(fighter: ApiSportsFighter): FighterStats {
   };
 }
 
-// ============= TAPOLOGY (RAPIDAPI - Already have key) =============
+// ============= TAPOLOGY (RAPIDAPI) =============
 
 interface TapologyFighter {
   name?: string;
@@ -247,7 +241,6 @@ async function searchTapology(fighterName: string, rapidApiKey: string): Promise
   if (tapologyCache.has(cacheKey)) {
     const cached = tapologyCache.get(cacheKey);
     if (cached) {
-      console.log(`[TAPOLOGY] Cache hit: ${fighterName}`);
       return { stats: parseTapologyFighter(cached), source: 'tapology', confidence: 'MEDIUM' };
     }
     return { stats: null, source: 'tapology', confidence: 'LOW' };
@@ -273,7 +266,6 @@ async function searchTapology(fighterName: string, rapidApiKey: string): Promise
     const data = await response.json();
     
     if (!data || (!data.name && !data.record)) {
-      console.log(`[TAPOLOGY] No results for ${fighterName}`);
       tapologyCache.set(cacheKey, null);
       return { stats: null, source: 'tapology', confidence: 'LOW' };
     }
@@ -291,7 +283,6 @@ async function searchTapology(fighterName: string, rapidApiKey: string): Promise
 }
 
 function parseTapologyFighter(fighter: TapologyFighter): FighterStats {
-  // Parse record string like "22-3-0"
   let wins = 0, losses = 0, draws = 0;
   if (fighter.record) {
     const parts = fighter.record.split('-').map(p => parseInt(p, 10) || 0);
@@ -309,15 +300,9 @@ function parseTapologyFighter(fighter: TapologyFighter): FighterStats {
     : -(fighter.lose_streak || 0);
 
   return {
-    wins,
-    losses,
-    draws,
-    wins_ko: 0, // Tapology doesn't provide breakdown
-    wins_sub: 0,
-    wins_dec: 0,
-    losses_ko: 0,
-    losses_sub: 0,
-    losses_dec: 0,
+    wins, losses, draws,
+    wins_ko: 0, wins_sub: 0, wins_dec: 0,
+    losses_ko: 0, losses_sub: 0, losses_dec: 0,
     streak,
     age: null,
     stance: null,
@@ -328,53 +313,7 @@ function parseTapologyFighter(fighter: TapologyFighter): FighterStats {
   };
 }
 
-// ============= SHERDOG VIA APIFY (PAY-PER-USE FALLBACK) =============
-// Note: Apify requires setup but provides comprehensive data
-
-const sherdogCache: Map<string, FighterStats | null> = new Map();
-
-async function searchSherdog(_fighterName: string): Promise<EnrichmentResult> {
-  // Placeholder for Apify Sherdog integration
-  // To enable: Add APIFY_TOKEN secret and uncomment the fetch logic
-  // Cost: ~$1 per 1000 requests
-  
-  console.log(`[SHERDOG] Apify integration not configured (add APIFY_TOKEN to enable)`);
-  return { stats: null, source: 'sherdog', confidence: 'LOW' };
-  
-  /*
-  const cacheKey = fighterName.toLowerCase().trim();
-  if (sherdogCache.has(cacheKey)) {
-    const cached = sherdogCache.get(cacheKey);
-    return { stats: cached, source: 'sherdog', confidence: cached ? 'HIGH' : 'LOW' };
-  }
-
-  try {
-    const apifyToken = Deno.env.get('APIFY_TOKEN');
-    if (!apifyToken) {
-      return { stats: null, source: 'sherdog', confidence: 'LOW' };
-    }
-
-    // Run Apify actor for Sherdog scraping
-    const runResponse = await fetch(
-      `https://api.apify.com/v2/acts/sherdog-scraper/runs?token=${apifyToken}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fighterName })
-      }
-    );
-
-    // Parse response and cache
-    // ... (implementation details)
-    
-  } catch (error) {
-    console.error(`[SHERDOG] Exception:`, error);
-    return { stats: null, source: 'sherdog', confidence: 'LOW' };
-  }
-  */
-}
-
-// ============= CASCADING ENRICHMENT LOGIC =============
+// ============= CASCADING ENRICHMENT (NO FAKE DATA) =============
 
 export async function enrichFighter(
   fighterName: string,
@@ -383,32 +322,26 @@ export async function enrichFighter(
 ): Promise<EnrichmentResult> {
   console.log(`\n[ENRICH] Starting cascade for: ${fighterName}`);
 
-  // 1. Try API-Sports first (best data, 100 req/day)
+  // 1. API-Sports (best data)
   if (apiSportsKey) {
     const result = await searchApiSports(fighterName, apiSportsKey);
-    if (result.stats) {
-      console.log(`[ENRICH] ✓ API-Sports success for ${fighterName}`);
+    if (result.stats && (result.stats.wins + result.stats.losses) > 0) {
+      console.log(`[ENRICH] ✓ API-Sports success for ${fighterName}: ${result.stats.record}`);
       return result;
     }
   }
 
-  // 2. Try Tapology via RapidAPI (already have key)
+  // 2. Tapology via RapidAPI
   if (rapidApiKey) {
     const result = await searchTapology(fighterName, rapidApiKey);
-    if (result.stats) {
-      console.log(`[ENRICH] ✓ Tapology success for ${fighterName}`);
+    if (result.stats && (result.stats.wins + result.stats.losses) > 0) {
+      console.log(`[ENRICH] ✓ Tapology success for ${fighterName}: ${result.stats.record}`);
       return result;
     }
   }
 
-  // 3. Try Sherdog via Apify (pay-per-use fallback)
-  const sherdogResult = await searchSherdog(fighterName);
-  if (sherdogResult.stats) {
-    console.log(`[ENRICH] ✓ Sherdog success for ${fighterName}`);
-    return sherdogResult;
-  }
-
-  console.log(`[ENRICH] ✗ All sources failed for ${fighterName} — will use odds-based fallback`);
+  // 3. NO FAKE FALLBACK — return null, keep fighter as LOW confidence
+  console.log(`[ENRICH] ✗ All sources failed for ${fighterName} — NO FAKE DATA GENERATED`);
   return { stats: null, source: 'none', confidence: 'LOW' };
 }
 
@@ -428,7 +361,6 @@ Deno.serve(async (req) => {
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
 
     if (!apiSportsKey && !rapidApiKey) {
-      console.log('[ENRICH-FIGHTERS] No API keys configured');
       return new Response(JSON.stringify({ 
         success: false, 
         error: 'No enrichment API keys configured (API_SPORTS_KEY or RAPIDAPI_KEY required)' 
@@ -440,23 +372,22 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Parse request body
     let fighterIds: string[] | null = null;
-    let limit = 50; // Default batch size
+    let limit = 50;
     
     try {
       const body = await req.json();
       fighterIds = body.fighterIds || null;
       limit = body.limit || 50;
     } catch {
-      // No body, process all LOW confidence fighters
+      // No body
     }
 
-    // Get fighters that need enrichment
+    // Get fighters that need enrichment (LOW confidence OR odds-derived fake data)
     let query = supabase
       .from('fighters')
       .select('id, name, data_confidence, data_source')
-      .eq('data_confidence', 'LOW')
+      .or('data_confidence.eq.LOW,data_source.eq.odds-derived,data_source.eq.the-odds-api')
       .order('created_at', { ascending: false })
       .limit(limit);
 
@@ -480,13 +411,8 @@ Deno.serve(async (req) => {
     if (!fighters || fighters.length === 0) {
       console.log('[ENRICH-FIGHTERS] No fighters need enrichment');
       return new Response(JSON.stringify({ 
-        success: true, 
-        message: 'No fighters need enrichment',
-        enriched: 0,
-        total: 0 
-      }), { 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      });
+        success: true, message: 'No fighters need enrichment', enriched: 0, total: 0 
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     console.log(`[ENRICH-FIGHTERS] Processing ${fighters.length} fighters...`);
@@ -496,15 +422,14 @@ Deno.serve(async (req) => {
       enriched: 0,
       api_sports: 0,
       tapology: 0,
-      sherdog: 0,
-      failed: 0,
+      no_data: 0,
       details: [] as Array<{ name: string; source: string; success: boolean }>
     };
 
     for (const fighter of fighters) {
       const enrichment = await enrichFighter(fighter.name, apiSportsKey, rapidApiKey);
       
-      if (enrichment.stats) {
+      if (enrichment.stats && (enrichment.stats.wins + enrichment.stats.losses) > 0) {
         const { error: updateError } = await supabase
           .from('fighters')
           .update({
@@ -530,127 +455,34 @@ Deno.serve(async (req) => {
           results.enriched++;
           if (enrichment.source === 'api-sports') results.api_sports++;
           if (enrichment.source === 'tapology') results.tapology++;
-          if (enrichment.source === 'sherdog') results.sherdog++;
-          
           results.details.push({ name: fighter.name, source: enrichment.source, success: true });
         } else {
           console.error(`[ENRICH-FIGHTERS] Update error for ${fighter.name}:`, updateError);
-          results.failed++;
           results.details.push({ name: fighter.name, source: enrichment.source, success: false });
         }
-    } else {
-        // FALLBACK: Generate odds-based synthetic stats for unknown fighters
-        console.log(`[ENRICH-FIGHTERS] Applying odds-based fallback for ${fighter.name}`);
-        
-        // Get this fighter's odds to derive implied probability
-        const { data: fighterRow } = await supabase
-          .from('fighters')
-          .select('id, weight_class')
-          .eq('id', fighter.id)
-          .single();
-        
-        // Get fights for this fighter to find odds
-        const { data: fightRows } = await supabase
-          .from('fights')
-          .select('id, fighter1_id, fighter2_id')
-          .or(`fighter1_id.eq.${fighter.id},fighter2_id.eq.${fighter.id}`)
-          .limit(1);
-        
-        let impliedWinRate = 0.5; // default 50/50
-        if (fightRows && fightRows.length > 0) {
-          const fightId = fightRows[0].id;
-          const isF1 = fightRows[0].fighter1_id === fighter.id;
-          const { data: oddsRows } = await supabase
-            .from('odds')
-            .select('fighter1_odds, fighter2_odds')
-            .eq('fight_id', fightId)
-            .limit(5);
-          
-          if (oddsRows && oddsRows.length > 0) {
-            // Average implied probability from available odds
-            const probs = oddsRows.map(o => {
-              const americanOdds = isF1 ? o.fighter1_odds : o.fighter2_odds;
-              if (!americanOdds) return 0.5;
-              if (americanOdds > 0) return 100 / (americanOdds + 100);
-              return Math.abs(americanOdds) / (Math.abs(americanOdds) + 100);
-            });
-            impliedWinRate = probs.reduce((a, b) => a + b, 0) / probs.length;
-          }
-        }
-        
-        // Weight-class based distributions
-        const wc = (fighterRow?.weight_class || '').toLowerCase();
-        const isHeavy = wc.includes('heavy') || wc.includes('light heavy');
-        const isLight = wc.includes('bantam') || wc.includes('fly') || wc.includes('straw') || wc.includes('feather');
-        
-        // Derive synthetic record from implied win rate (assume ~10 fight career)
-        const syntheticFights = 8;
-        const syntheticWins = Math.round(impliedWinRate * syntheticFights);
-        const syntheticLosses = syntheticFights - syntheticWins;
-        
-        // Weight-class KO/SUB distribution
-        let koRate = 0.35, subRate = 0.25, decRate = 0.40;
-        if (isHeavy) { koRate = 0.55; subRate = 0.15; decRate = 0.30; }
-        if (isLight) { koRate = 0.25; subRate = 0.30; decRate = 0.45; }
-        
-        const syntheticKOWins = Math.round(syntheticWins * koRate);
-        const syntheticSubWins = Math.round(syntheticWins * subRate);
-        const syntheticDecWins = syntheticWins - syntheticKOWins - syntheticSubWins;
-        
-        // Chin rating from implied probability (higher win prob = likely better chin)
-        const chinRating = Math.round(40 + impliedWinRate * 40); // 40-80 range
-        
-        const { error: fallbackError } = await supabase
-          .from('fighters')
-          .update({
-            wins_total: syntheticWins,
-            losses_total: syntheticLosses,
-            wins_ko: syntheticKOWins,
-            wins_sub: syntheticSubWins,
-            wins_dec: syntheticDecWins,
-            losses_ko: Math.round(syntheticLosses * 0.4),
-            losses_sub: Math.round(syntheticLosses * 0.25),
-            losses_dec: syntheticLosses - Math.round(syntheticLosses * 0.4) - Math.round(syntheticLosses * 0.25),
-            record: `${syntheticWins}-${syntheticLosses}-0`,
-            data_source: 'odds-derived',
-            data_confidence: 'LOW',
-            last_synced_at: new Date().toISOString(),
-          })
-          .eq('id', fighter.id);
-        
-        if (!fallbackError) {
-          results.enriched++;
-          results.details.push({ name: fighter.name, source: 'odds-derived', success: true });
-          console.log(`[ENRICH-FIGHTERS] ✓ Fallback applied: ${fighter.name} → ${syntheticWins}-${syntheticLosses} (implied ${Math.round(impliedWinRate * 100)}%)`);
-        } else {
-          results.failed++;
-          results.details.push({ name: fighter.name, source: 'none', success: false });
-        }
+      } else {
+        // NO FAKE DATA — just mark as genuinely unknown
+        console.log(`[ENRICH-FIGHTERS] ✗ No real data found for ${fighter.name} — keeping as LOW`);
+        results.no_data++;
+        results.details.push({ name: fighter.name, source: 'none', success: false });
       }
 
-      // Rate limiting: 100 req/day for API-Sports = ~4 req/hour = 1 every 15 seconds
-      // Be conservative to avoid hitting limits
+      // Rate limiting
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
 
-    console.log(`[ENRICH-FIGHTERS] Complete: ${results.enriched}/${results.total} enriched`);
-    console.log(`[ENRICH-FIGHTERS] Sources: API-Sports=${results.api_sports}, Tapology=${results.tapology}, Sherdog=${results.sherdog}`);
+    console.log(`[ENRICH-FIGHTERS] Complete: ${results.enriched}/${results.total} enriched, ${results.no_data} no data`);
 
-    return new Response(JSON.stringify({ 
-      success: true, 
-      ...results
-    }), { 
+    return new Response(JSON.stringify({ success: true, ...results }), { 
       headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
     });
 
   } catch (error) {
     console.error('[ENRICH-FIGHTERS] Fatal error:', error);
     return new Response(JSON.stringify({ 
-      success: false, 
-      error: error instanceof Error ? error.message : 'Unknown error' 
+      success: false, error: error instanceof Error ? error.message : 'Unknown error' 
     }), { 
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }, 
-      status: 500 
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 
     });
   }
 });
