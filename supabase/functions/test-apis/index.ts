@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
         results.theOddsApi = { 
           success: true, 
           message: `✅ The Odds API funciona! ${oddsData.length} eventos MMA encontrados`,
-          data: { eventCount: oddsData.length, sample: oddsData.slice(0, 2) }
+          data: { eventCount: oddsData.length }
         };
       } else {
         const errorText = await oddsResponse.text();
@@ -40,54 +40,59 @@ Deno.serve(async (req) => {
     results.theOddsApi = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  // Test 2: RapidAPI - MMA Fighter Stats (same endpoint used by enrich-fighters)
+  // Test 2: RapidAPI MMA Stats Ultra (mma-stats.p.rapidapi.com)
+  // Endpoint: GET /{Month}_{Day}_{Year} — 404 = no events (operational)
   try {
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
     if (!rapidApiKey) {
       results.rapidApiMma = { success: false, message: 'RAPIDAPI_KEY not configured' };
     } else {
-      // Use mma-stats.p.rapidapi.com endpoint
-      // Try multiple endpoints to find the working one
-      const endpoints = [
-        'https://mma-stats.p.rapidapi.com/fighters?limit=1',
-        'https://mma-stats.p.rapidapi.com/rankings',
-        'https://mma-stats.p.rapidapi.com/events',
-      ];
+      // Use today's date formatted as Month_Day_Year
+      const now = new Date();
+      const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      const formattedDate = `${monthNames[now.getMonth()]}_${now.getDate()}_${now.getFullYear()}`;
       
-      let mmaSuccess = false;
-      let mmaMessage = '';
+      console.log(`[TEST] Testing MMA Stats with date: ${formattedDate}`);
       
-      for (const url of endpoints) {
-        const mmaResponse = await fetch(url, {
-          method: 'GET',
-          headers: {
-            'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
-            'x-rapidapi-key': rapidApiKey,
-          }
-        });
-        
-        if (mmaResponse.ok) {
-          const mmaData = await mmaResponse.json();
-          const endpoint = url.split('.com')[1];
-          mmaSuccess = true;
-          mmaMessage = `✅ RapidAPI MMA Stats funciona! (${endpoint})`;
-          results.rapidApiMma = { success: true, message: mmaMessage, data: { endpoint } };
-          break;
-        } else {
-          const errorText = await mmaResponse.text();
-          mmaMessage = `❌ RapidAPI MMA error ${mmaResponse.status} on ${url.split('.com')[1]}: ${errorText.slice(0, 100)}`;
+      const mmaResponse = await fetch(`https://mma-stats.p.rapidapi.com/${formattedDate}`, {
+        method: 'GET',
+        headers: {
+          'x-rapidapi-host': 'mma-stats.p.rapidapi.com',
+          'x-rapidapi-key': rapidApiKey,
         }
-      }
+      });
       
-      if (!mmaSuccess) {
-        results.rapidApiMma = { success: false, message: mmaMessage };
+      if (mmaResponse.ok) {
+        const mmaData = await mmaResponse.json();
+        const count = Array.isArray(mmaData) ? mmaData.length : 0;
+        results.rapidApiMma = { 
+          success: true, 
+          message: `✅ RapidAPI MMA Stats funciona! ${count} peleas encontradas para ${formattedDate}`,
+          data: { fights: count, date: formattedDate }
+        };
+      } else if (mmaResponse.status === 404) {
+        // 404 = no events today, but API is operational
+        await mmaResponse.text(); // consume body
+        results.rapidApiMma = { 
+          success: true, 
+          message: `✅ RapidAPI MMA Stats operacional (404 = sin eventos hoy ${formattedDate})`,
+          data: { fights: 0, date: formattedDate, note: '404 is expected when no events' }
+        };
+      } else {
+        const errorText = await mmaResponse.text();
+        results.rapidApiMma = { 
+          success: false, 
+          message: `❌ MMA Stats error ${mmaResponse.status}: ${errorText.slice(0, 200)}` 
+        };
       }
     }
   } catch (error: unknown) {
     results.rapidApiMma = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  // Test 3: API-Sports MMA (primary enrichment source)
+  // Test 3: API-Sports MMA (v1.mma.api-sports.io)
+  // Header: x-apisports-key (NOT x-rapidapi-host)
   try {
     const apiSportsKey = Deno.env.get('API_SPORTS_KEY');
     if (!apiSportsKey) {
@@ -98,7 +103,6 @@ Deno.serve(async (req) => {
         {
           method: 'GET',
           headers: {
-            'x-rapidapi-host': 'v1.mma.api-sports.io',
             'x-apisports-key': apiSportsKey,
           }
         }
@@ -109,7 +113,7 @@ Deno.serve(async (req) => {
         const count = data.response?.length || 0;
         results.apiSports = { 
           success: true, 
-          message: `✅ API-Sports MMA funciona! ${count} resultados`,
+          message: `✅ API-Sports MMA funciona! ${count} resultados para "McGregor"`,
           data: { resultCount: count }
         };
       } else {
@@ -124,7 +128,7 @@ Deno.serve(async (req) => {
     results.apiSports = { success: false, message: `❌ Exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 
-  // Test 4: RapidAPI Odds API (additional odds source)
+  // Test 4: RapidAPI Odds (odds-api1.p.rapidapi.com)
   try {
     const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
     if (!rapidApiKey) {
@@ -146,7 +150,7 @@ Deno.serve(async (req) => {
         const count = Array.isArray(oddsData) ? oddsData.length : (oddsData ? 1 : 0);
         results.rapidApiOdds = { 
           success: true, 
-          message: `✅ RapidAPI Odds funciona! ${count} resultados`,
+          message: `✅ RapidAPI Odds funciona! ${count} deportes disponibles`,
           data: { count }
         };
       } else {
