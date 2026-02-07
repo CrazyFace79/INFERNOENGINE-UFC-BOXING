@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       results.rapidApiOdds = { success: false, message: 'RAPIDAPI_KEY not configured' };
     } else {
       const oddsResponse = await fetch(
-        'https://odds-api1.p.rapidapi.com/scores?fixtureId=id1200255561449537',
+        'https://odds-api1.p.rapidapi.com/sports',
         {
           method: 'GET',
           headers: {
@@ -133,11 +133,11 @@ Deno.serve(async (req) => {
       
       if (oddsResponse.ok) {
         const oddsData = await oddsResponse.json();
-        const sportCount = Array.isArray(oddsData) ? oddsData.length : 0;
+        const count = Array.isArray(oddsData) ? oddsData.length : (oddsData ? 1 : 0);
         results.rapidApiOdds = { 
           success: true, 
-          message: `✅ RapidAPI Odds funciona! ${sportCount} deportes disponibles`,
-          data: { sportCount }
+          message: `✅ RapidAPI Odds funciona! ${count} resultados`,
+          data: { count }
         };
       } else {
         const errorText = await oddsResponse.text();
