@@ -10,10 +10,8 @@ import { tt, money, CUR, LOCALE, isEN, DEFAULT_ODDS_FMT, LANG, setLang } from '@
 const PKEY = 'trazops_profile';
 const loadProfile = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || { name: '', currency: '€' }; } catch { return { name: '', currency: '€' }; } };
 
-const download = (name, text, type = 'text/csv;charset=utf-8') => {
-  const url = URL.createObjectURL(new Blob(['﻿' + text], { type }));
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
-};
+import { downloadFile } from '@/lib/download';
+const download = (name, text, type) => downloadFile(name, text, type);
 
 const Box = ({ icon: Icon, title, children }) => (
   <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-6">

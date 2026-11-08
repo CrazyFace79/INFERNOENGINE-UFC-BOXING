@@ -21,7 +21,8 @@ import {
   Crown,
   CalendarDays,
   BellRing,
-  LifeBuoy
+  LifeBuoy,
+  Download
 } from 'lucide-react';
 import { useLanguage } from '@/hooks/useLanguage';
 import { tt, money, CUR, LOCALE, isEN, DEFAULT_ODDS_FMT } from '@/i18n/tt';
@@ -50,6 +51,7 @@ const SidebarNavigation = () => {
     { path: '/god-mode', icon: Zap, label: tt("Calculadora EV / Kelly") },
     { path: '/prediction-matrix', icon: Users, label: tt("Matriz de predicciones") },
     { path: '/predictions', icon: BrainCircuit, label: tt("Historial y resultados") },
+    { path: '/export', icon: Download, label: tt("Generador de archivos") },
     { type: 'divider', label: tt("Cuenta") },
     { path: '/pricing', icon: Crown, label: tt('Planes'), highlight: true },
     { path: '/premium', icon: KeyRound, label: tt("Propietario") },

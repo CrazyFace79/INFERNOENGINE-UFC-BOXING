@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet';
 import { History, Trash2, Download, Check, X, RotateCcw, Ban } from 'lucide-react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts';
 import { loadHistory, clearHistory, updateHistory, trackRecord, betProfit } from '@/lib/ufcModel';
+import { downloadFile } from '@/lib/download';
 import DisciplineBanner from '@/components/DisciplineBanner';
 import { tt, money, LOCALE, fmtOdds } from '@/i18n/tt';
 
@@ -28,9 +29,7 @@ const PredictionsHub = () => {
   const exportCsv = () => {
     const head = 'fecha;deporte;seleccion;rival;cuota;probabilidad;ev;veredicto;stake;apostada;resultado;beneficio\n';
     const body = rows.map(r => [r.at, r.sport, r.a, r.b, r.odds, (r.probability * 100).toFixed(1), r.ev == null ? '' : (r.ev * 100).toFixed(1), r.verdict, (r.stake || 0).toFixed(2), r.placed ? 'si' : 'no', r.result || '', betProfit(r).toFixed(2)].join(';')).join('\n');
-    const blob = new Blob(['﻿' + head + body], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const el = document.createElement('a'); el.href = url; el.download = 'trazops_historial.csv'; el.click(); URL.revokeObjectURL(url);
+    downloadFile('trazops_historial.csv', head + body);
   };
   const shown = rows.filter(r => filter === 'all' ? true : filter === 'bets' ? r.stake > 0 : filter === 'pending' ? r.stake > 0 && !r.result : !!r.result);
   const btn = (on, cls) => `p-1.5 rounded ${on ? cls : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`;
