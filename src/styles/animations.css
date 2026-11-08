@@ -1,0 +1,60 @@
+/* Smooth transitions for interactive elements */
+.transition-smooth {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
+
+/* Loading Skeleton Animation */
+.skeleton-loader {
+  position: relative;
+  overflow: hidden;
+  background-color: #1e293b; /* slate-800 */
+}
+
+.skeleton-loader::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 150%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: skeleton-shimmer 1.5s infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    left: -150%;
+  }
+  100% {
+    left: 150%;
+  }
+}
+
+/* Fade-in Animation */
+.fade-in {
+  animation: fade-in-animation 0.5s ease-in-out forwards;
+}
+
+@keyframes fade-in-animation {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Slide-in from bottom */
+.slide-in-bottom {
+  animation: slide-in-bottom-animation 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  opacity: 0;
+}
+
+@keyframes slide-in-bottom-animation {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

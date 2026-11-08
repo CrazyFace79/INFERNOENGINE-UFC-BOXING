@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "id": "boxing-1",
+      "name": "Beterbiev vs. Bivol",
+      "date": "2025-12-21T22:00:00Z",
+      "location": "Riyadh, Saudi Arabia",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Artur Beterbiev" },
+      "competitor_b": { "name": "Dmitry Bivol" },
+      "odds": { "competitor_a": 2.10, "competitor_b": 1.72 }
+    },
+    {
+      "id": "boxing-2",
+      "name": "Spence Jr. vs. Crawford II",
+      "date": "2026-01-18T21:00:00Z",
+      "location": "Las Vegas, NV",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Errol Spence Jr." },
+      "competitor_b": { "name": "Terence Crawford" },
+      "odds": { "competitor_a": 3.00, "competitor_b": 1.40 }
+    },
+    {
+      "id": "boxing-3",
+      "name": "Canelo vs. Benavidez",
+      "date": "2026-05-02T22:00:00Z",
+      "location": "Las Vegas, NV",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Canelo Álvarez" },
+      "competitor_b": { "name": "David Benavidez" },
+      "odds": { "competitor_a": 1.66, "competitor_b": 2.20 }
+    },
+    {
+      "id": "boxing-4",
+      "name": "Inoue vs. Fulton",
+      "date": "2026-03-15T19:00:00Z",
+      "location": "Tokyo, Japan",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Naoya Inoue" },
+      "competitor_b": { "name": "Stephen Fulton" },
+      "odds": { "competitor_a": 1.25, "competitor_b": 4.00 }
+    },
+    {
+      "id": "boxing-5",
+      "name": "Joshua vs. Wilder II",
+      "date": "2026-04-11T22:00:00Z",
+      "location": "London, England",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Anthony Joshua" },
+      "competitor_b": { "name": "Deontay Wilder" },
+      "odds": { "competitor_a": 1.80, "competitor_b": 2.00 }
+    },
+    {
+      "id": "boxing-6",
+      "name": "Garcia vs. Haney",
+      "date": "2026-02-22T21:00:00Z",
+      "location": "New York, NY",
+      "sport": "Boxing",
+      "status": "upcoming",
+      "competitor_a": { "name": "Ryan Garcia" },
+      "competitor_b": { "name": "Devin Haney" },
+      "odds": { "competitor_a": 2.75, "competitor_b": 1.44 }
+    }
+  ]
+}

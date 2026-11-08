@@ -1,0 +1,62 @@
+{
+ "weights": {
+  "elo": 1.1767,
+  "ko_vs_chin": 0.1705,
+  "chin_compromised": 0.106,
+  "chin_iron": 0.0561,
+  "wrestler_vs_brawler": 0.288,
+  "wrestler_vs_striker": 0.1174,
+  "win_streak": -0.0316,
+  "coming_off_ko": -0.1961,
+  "coming_off_loss": -0.0529,
+  "gas_tank": 0.0156,
+  "age": -0.6109,
+  "age_over_35": -0.0543,
+  "reach": 0.1052,
+  "debut": -0.3967
+ },
+ "pp_effect_at_50": {
+  "ko_vs_chin": 4.3,
+  "chin_compromised": 2.6,
+  "chin_iron": 1.4,
+  "wrestler_vs_brawler": 7.2,
+  "wrestler_vs_striker": 2.9,
+  "win_streak": -0.8,
+  "coming_off_ko": -4.9,
+  "coming_off_loss": -1.3,
+  "gas_tank": 0.4,
+  "age": -14.8,
+  "age_over_35": -1.4,
+  "reach": 2.6,
+  "debut": -9.8
+ },
+ "test_period": "2022–2026",
+ "test_fights": 2511,
+ "train_fights": 5877,
+ "report": [
+  {
+   "model": "Elo puro",
+   "log_loss": 0.6812,
+   "brier": 0.2441,
+   "accuracy": 0.5595
+  },
+  {
+   "model": "Elo reajustado",
+   "log_loss": 0.6808,
+   "brier": 0.2439,
+   "accuracy": 0.5595
+  },
+  {
+   "model": "Elo + factores",
+   "log_loss": 0.6575,
+   "brier": 0.2326,
+   "accuracy": 0.6121
+  }
+ ],
+ "definitions": {
+  "style": "Wrestler: ≥2 derribos/15min · SubmissionSpecialist: ≥1 intento sub/15 y ≥40% victorias por sub · KOArtist: ≥50% victorias por KO (≥3 victorias) · Brawler: ≥4 golpes dados y recibidos/min · resto CounterStriker",
+  "chin": "Compromised: ≥4 derribos recibidos o ≥2 derrotas por KO · Iron: ≥8 combates sin derribos recibidos ni derrotas por KO",
+  "momentum": "ComingOffKO: último combate perdido por KO · ComingOffLoss: último perdido · WinStreak: ≥3 victorias seguidas",
+  "gas_tank": "1–10 según golpes en asaltos 2+ respecto al 1º (5 = mantiene ritmo)"
+ }
+}

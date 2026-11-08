@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "nhl-1",
+      "name": "Bruins vs. Maple Leafs",
+      "date": "2025-12-03T00:00:00Z",
+      "location": "TD Garden",
+      "sport": "NHL",
+      "status": "upcoming",
+      "competitor_a": { "name": "Boston Bruins" },
+      "competitor_b": { "name": "Toronto Maple Leafs" },
+      "odds": { "competitor_a": 1.85, "competitor_b": 1.95 }
+    },
+    {
+      "id": "nhl-2",
+      "name": "Oilers vs. Avalanche",
+      "date": "2025-12-06T03:00:00Z",
+      "location": "Rogers Place",
+      "sport": "NHL",
+      "status": "upcoming",
+      "competitor_a": { "name": "Edmonton Oilers" },
+      "competitor_b": { "name": "Colorado Avalanche" },
+      "odds": { "competitor_a": 1.91, "competitor_b": 1.91 }
+    }
+  ]
+}

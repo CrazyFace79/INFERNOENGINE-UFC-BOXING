@@ -1,0 +1,59 @@
+{
+  "events": [
+    {
+      "id": "k1-1",
+      "name": "K-1 World GP: Super Welterweight",
+      "date": "2025-12-14T18:00:00Z",
+      "location": "Tokyo, Japan",
+      "sport": "K1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Hiromi Wajima" },
+      "competitor_b": { "name": "Jordann Pikeur" },
+      "odds": { "competitor_a": 1.83, "competitor_b": 1.95 }
+    },
+    {
+      "id": "k1-2",
+      "name": "K-1 ReBIRTH 2",
+      "date": "2026-01-25T17:00:00Z",
+      "location": "Osaka, Japan",
+      "sport": "K1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Takeru Segawa" },
+      "competitor_b": { "name": "Leona Pettas" },
+      "odds": { "competitor_a": 1.30, "competitor_b": 3.50 }
+    },
+    {
+      "id": "k1-3",
+      "name": "K-1 World GP: Featherweight",
+      "date": "2026-03-08T18:00:00Z",
+      "location": "Yokohama, Japan",
+      "sport": "K1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Taito Gunji" },
+      "competitor_b": { "name": "Kompetch Sitsarawatsuer" },
+      "odds": { "competitor_a": 1.50, "competitor_b": 2.60 }
+    },
+    {
+      "id": "k1-4",
+      "name": "Krush.150",
+      "date": "2026-04-19T17:30:00Z",
+      "location": "Tokyo, Japan",
+      "sport": "K1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Akihiro Kaneko" },
+      "competitor_b": { "name": "Toma" },
+      "odds": { "competitor_a": 1.40, "competitor_b": 2.90 }
+    },
+    {
+      "id": "k1-5",
+      "name": "K-1 World GP: Openweight",
+      "date": "2026-05-30T16:00:00Z",
+      "location": "Saitama, Japan",
+      "sport": "K1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Mahmoud Sattari" },
+      "competitor_b": { "name": "Claudio Istrate" },
+      "odds": { "competitor_a": 1.72, "competitor_b": 2.10 }
+    }
+  ]
+}

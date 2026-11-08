@@ -1,0 +1,269 @@
+[
+ {
+  "id": "ufc-fn-2026-11-07",
+  "name": "UFC Fight Night: Cortes Acosta vs. Walker",
+  "date": "2026-11-07",
+  "location": "Meta APEX, Las Vegas, NV",
+  "source": "ufc.com",
+  "fights": [
+   {
+    "a": "Waldo Cortes Acosta",
+    "b": "Johnny Walker",
+    "weight_class": "Heavyweight",
+    "segment": "Main card",
+    "a_id": "fc08099550072fe4",
+    "b_id": "c21f26bbde777573"
+   },
+   {
+    "a": "Tatiana Suarez",
+    "b": "Virna Jandiroba",
+    "weight_class": "Women's Strawweight",
+    "segment": "Main card",
+    "a_id": "b08012bbe542592a",
+    "b_id": "7dda2cf308f24a02"
+   },
+   {
+    "a": "Davey Grant",
+    "b": "Elijah Smith",
+    "weight_class": "Bantamweight",
+    "segment": "Main card",
+    "a_id": "113df4fde64735c6",
+    "b_id": "7478b7f959ba61f5"
+   },
+   {
+    "a": "Seokhyeon Ko",
+    "b": "Wellington Turman",
+    "weight_class": "Welterweight",
+    "segment": "Main card",
+    "a_id": "4a07b1988477502c",
+    "b_id": "4dcfb28c011c11b2"
+   },
+   {
+    "a": "Billy Elekana",
+    "b": "Lucas Fernando",
+    "weight_class": "Light Heavyweight",
+    "segment": "Main card",
+    "a_id": "07a74004d964c7f4",
+    "b_id": "3df223aeaacecf3f"
+   },
+   {
+    "a": "Mantas Kondratavičius",
+    "b": "Andre Petroski",
+    "weight_class": "Middleweight",
+    "segment": "Main card",
+    "a_id": "3cc506f115cbb9d5",
+    "b_id": "5f61780fe5e9b6d0"
+   },
+   {
+    "a": "Gabriel Lorenco",
+    "b": "Thomas Petersen",
+    "weight_class": "Heavyweight",
+    "segment": "Prelims",
+    "a_id": "e3fc6c1fab298561",
+    "b_id": "764d39074a352e33"
+   },
+   {
+    "a": "Karine Silva",
+    "b": "Gabriella Fernandes",
+    "weight_class": "Women's Flyweight",
+    "segment": "Prelims",
+    "a_id": "9d62c2d8ee151f08",
+    "b_id": "a6eb54ae17a551be"
+   },
+   {
+    "a": "Mitch Raposo",
+    "b": "Marcos Degli",
+    "weight_class": "Flyweight",
+    "segment": "Prelims",
+    "a_id": "0be6776db31d98ec",
+    "b_id": "0575068a0f83f963"
+   },
+   {
+    "a": "Jose Delano",
+    "b": "Murtazali Magomedov",
+    "weight_class": "Featherweight",
+    "segment": "Prelims",
+    "a_id": "d7c4956d61ae76a9",
+    "b_id": "d436f5d55156a521"
+   },
+   {
+    "a": "Keiichiro Nakamura",
+    "b": "Ollie Schmid",
+    "weight_class": "Featherweight",
+    "segment": "Prelims",
+    "a_id": "3618e0632ecdba9c",
+    "b_id": "b701f095e6ccb149"
+   },
+   {
+    "a": "Austin Bashi",
+    "b": "Lucas Brennan",
+    "weight_class": "Featherweight",
+    "segment": "Prelims",
+    "a_id": "d3f89fa685bd8420",
+    "b_id": "33a8708747b7f943"
+   },
+   {
+    "a": "Priscila Cachoeira",
+    "b": "Nina Milošević",
+    "weight_class": "Women's Bantamweight",
+    "segment": "Prelims",
+    "a_id": "b1e5bcaad32a3cac",
+    "b_id": "eabece0edc2d62ca"
+   },
+   {
+    "a": "Jonny Parsons",
+    "b": "José Souza",
+    "weight_class": "Welterweight",
+    "segment": "Prelims",
+    "a_id": "2975297f505e9447",
+    "b_id": "20a0e4cc5227c117"
+   }
+  ]
+ },
+ {
+  "id": "ufc-334",
+  "name": "UFC 334: Gane vs. Hokit",
+  "date": "2026-11-14",
+  "location": "Madison Square Garden, Nueva York",
+  "source": "mmasucka.com",
+  "fights": [
+   {
+    "a": "Ciryl Gane",
+    "b": "Josh Hokit",
+    "weight_class": "Heavyweight",
+    "segment": "Main card · Título",
+    "a_id": "787bb1f087ccff8a",
+    "b_id": "955da1675ad58a50"
+   },
+   {
+    "a": "Kayla Harrison",
+    "b": "Amanda Nunes",
+    "weight_class": "Women's Bantamweight",
+    "segment": "Main card · Título",
+    "a_id": "1af1170ed937cba7",
+    "b_id": "80fa8218c99f9c58"
+   },
+   {
+    "a": "Caio Borralho",
+    "b": "Yousri Belgaroui",
+    "weight_class": "Middleweight",
+    "segment": "Main card",
+    "a_id": "4126a78111c0855a",
+    "b_id": "7674b836ce0698a0"
+   },
+   {
+    "a": "Uroš Medić",
+    "b": "Kevin Holland",
+    "weight_class": "Welterweight",
+    "segment": "Main card",
+    "a_id": "681399317dbf4701",
+    "b_id": "3a46b268013afede"
+   },
+   {
+    "a": "Bilal Hasan",
+    "b": "Luis Gurule",
+    "weight_class": "Flyweight",
+    "segment": "Main card",
+    "a_id": "5182316da3c1d891",
+    "b_id": "29162be25ebef5f0"
+   },
+   {
+    "a": "Stephen Thompson",
+    "b": "Charles Radtke",
+    "weight_class": "Welterweight",
+    "segment": "Prelims",
+    "a_id": "4a28cb716c19157a",
+    "b_id": "feedf3053472fe56"
+   },
+   {
+    "a": "Drew Dober",
+    "b": "Chris Duncan",
+    "weight_class": "Lightweight",
+    "segment": "Prelims",
+    "a_id": "519e4fe37ce9ff75",
+    "b_id": "fd406a32a6fb3a29"
+   },
+   {
+    "a": "Jim Miller",
+    "b": "Terrance McKinney",
+    "weight_class": "Lightweight",
+    "segment": "Prelims",
+    "a_id": "d1941565abf50b16",
+    "b_id": "809bd1a871491508"
+   },
+   {
+    "a": "Donte Johnson",
+    "b": "Baisangur Susurkaev",
+    "weight_class": "Middleweight",
+    "segment": "Prelims",
+    "a_id": "ad5cb64af10fc946",
+    "b_id": "d1feea7a4bdcd503"
+   },
+   {
+    "a": "Bia Mesquita",
+    "b": "Macy Chiasson",
+    "weight_class": "Women's Bantamweight",
+    "segment": "Early prelims",
+    "a_id": "eff9074bc066f0f2",
+    "b_id": "9cdd2da1a9104a0b"
+   },
+   {
+    "a": "Adrian Yanez",
+    "b": "Juan Diaz",
+    "weight_class": "Bantamweight",
+    "segment": "Early prelims",
+    "a_id": "0232cabbc30a2372",
+    "b_id": "74939a16c7b56f33"
+   },
+   {
+    "a": "Nazim Sadykhov",
+    "b": "Jefferson Nascimento",
+    "weight_class": "Lightweight",
+    "segment": "Early prelims",
+    "a_id": "ff62013d2fce6d13",
+    "b_id": "4b85abc5abbe657c"
+   }
+  ]
+ },
+ {
+  "id": "ufc-335",
+  "name": "UFC 335: Oliveira vs. Lopes",
+  "date": "2026-12-12",
+  "location": "T-Mobile Arena, Las Vegas, NV",
+  "source": "bleacherreport.com",
+  "fights": [
+   {
+    "a": "Charles Oliveira",
+    "b": "Diego Lopes",
+    "weight_class": "Lightweight",
+    "segment": "Main card · Título BMF",
+    "a_id": "07225ba28ae309b6",
+    "b_id": "f166e93d04a8c274"
+   },
+   {
+    "a": "Alex Pereira",
+    "b": "Sergei Pavlovich",
+    "weight_class": "Heavyweight",
+    "segment": "Main card",
+    "a_id": "e5549c82bfb5582d",
+    "b_id": "f14cf73e51b29254"
+   },
+   {
+    "a": "Brandon Moreno",
+    "b": "Charles Johnson",
+    "weight_class": "Flyweight",
+    "segment": "Main card",
+    "a_id": "792be9a24df82ed6",
+    "b_id": "814e5233e2acf2ee"
+   },
+   {
+    "a": "Joe Pyfer",
+    "b": "Bo Nickal",
+    "weight_class": "Middleweight",
+    "segment": "Main card",
+    "a_id": "c1085e1701b13eca",
+    "b_id": "35673bf5204524ee"
+   }
+  ]
+ }
+]

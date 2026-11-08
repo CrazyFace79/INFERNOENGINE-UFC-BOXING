@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "nfl-1",
+      "name": "Chiefs vs. Eagles",
+      "date": "2025-11-21T01:15:00Z",
+      "location": "Arrowhead Stadium",
+      "sport": "NFL",
+      "status": "upcoming",
+      "competitor_a": { "name": "Kansas City Chiefs" },
+      "competitor_b": { "name": "Philadelphia Eagles" },
+      "odds": { "competitor_a": 1.77, "competitor_b": 2.10 }
+    },
+    {
+      "id": "nfl-2",
+      "name": "49ers vs. Cowboys",
+      "date": "2025-12-11T01:20:00Z",
+      "location": "Levi's Stadium",
+      "sport": "NFL",
+      "status": "upcoming",
+      "competitor_a": { "name": "San Francisco 49ers" },
+      "competitor_b": { "name": "Dallas Cowboys" },
+      "odds": { "competitor_a": 1.65, "competitor_b": 2.30 }
+    }
+  ]
+}

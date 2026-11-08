@@ -1,0 +1,40 @@
+[
+  {
+    "id": "fighter_1",
+    "name": "Jon Jones",
+    "nickname": "Bones",
+    "record": "27-1-0 (1 NC)",
+    "age": 36,
+    "height_cm": 193,
+    "weight_kg": 112,
+    "reach_cm": 215,
+    "stance": "Orthodox",
+    "significant_strikes_landed_per_min": 4.31,
+    "significant_striking_accuracy": 57,
+    "significant_strikes_absorbed_per_min": 2.22,
+    "significant_strike_defence": 64,
+    "average_takedowns_landed_per_15_min": 1.86,
+    "takedown_accuracy": 45,
+    "takedown_defense": 95,
+    "average_submissions_attempted_per_15_min": 0.5
+  },
+  {
+    "id": "fighter_2",
+    "name": "Islam Makhachev",
+    "nickname": "",
+    "record": "25-1-0",
+    "age": 32,
+    "height_cm": 178,
+    "weight_kg": 70,
+    "reach_cm": 179,
+    "stance": "Southpaw",
+    "significant_strikes_landed_per_min": 2.37,
+    "significant_striking_accuracy": 59,
+    "significant_strikes_absorbed_per_min": 1.28,
+    "significant_strike_defence": 61,
+    "average_takedowns_landed_per_15_min": 3.24,
+    "takedown_accuracy": 61,
+    "takedown_defense": 90,
+    "average_submissions_attempted_per_15_min": 1.0
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "nba_game_101",
+    "homeTeamId": "nba_team_1",
+    "awayTeamId": "nba_team_2",
+    "gameDate": "2025-11-25T00:00:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "venue": "Crypto.com Arena"
+  },
+  {
+    "id": "nba_game_102",
+    "homeTeamId": "nba_team_3",
+    "awayTeamId": "nba_team_4",
+    "gameDate": "2025-11-26T01:30:00Z",
+    "status": "scheduled",
+    "homeTeamScore": null,
+    "awayTeamScore": null,
+    "venue": "TD Garden"
+  }
+]

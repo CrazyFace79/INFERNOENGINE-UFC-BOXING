@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "f1-1",
+      "name": "Abu Dhabi Grand Prix",
+      "date": "2025-12-08T13:00:00Z",
+      "location": "Yas Marina Circuit",
+      "sport": "F1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Max Verstappen" },
+      "competitor_b": { "name": "Lewis Hamilton" },
+      "odds": { "competitor_a": 1.50, "competitor_b": 4.50 }
+    },
+    {
+      "id": "f1-2",
+      "name": "Australian Grand Prix",
+      "date": "2026-03-16T04:00:00Z",
+      "location": "Albert Park, Melbourne",
+      "sport": "F1",
+      "status": "upcoming",
+      "competitor_a": { "name": "Charles Leclerc" },
+      "competitor_b": { "name": "Lando Norris" },
+      "odds": { "competitor_a": 3.00, "competitor_b": 3.50 }
+    }
+  ]
+}

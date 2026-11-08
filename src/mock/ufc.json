@@ -1,0 +1,76 @@
+{
+  "events": [
+    {
+      "id": "ufc-301",
+      "name": "UFC 301: Championship Night",
+      "date": "2025-12-15T22:00:00Z",
+      "location": "Las Vegas, Nevada",
+      "fights": [
+        {
+          "id": "fight-1",
+          "weightClass": "Lightweight",
+          "fighter1": {
+            "name": "Alex Martinez",
+            "record": "24-3-0",
+            "winRate": 88.9,
+            "strikeAccuracy": 52,
+            "takedownAccuracy": 45,
+            "submissionRate": 30,
+            "knockoutPower": 75,
+            "defense": 68,
+            "fights": 27,
+            "recentForm": ["win", "win", "win", "loss", "win"]
+          },
+          "fighter2": {
+            "name": "Connor O'Brien",
+            "record": "21-5-0",
+            "winRate": 80.8,
+            "strikeAccuracy": 48,
+            "takedownAccuracy": 55,
+            "submissionRate": 25,
+            "knockoutPower": 65,
+            "defense": 72,
+            "fights": 26,
+            "recentForm": ["win", "win", "loss", "win", "win"]
+          },
+          "odds": {
+            "fighter1": 1.75,
+            "fighter2": 2.20
+          }
+        },
+        {
+          "id": "fight-2",
+          "weightClass": "Welterweight",
+          "fighter1": {
+            "name": "Marcus Johnson",
+            "record": "19-2-0",
+            "winRate": 90.5,
+            "strikeAccuracy": 58,
+            "takedownAccuracy": 40,
+            "submissionRate": 20,
+            "knockoutPower": 85,
+            "defense": 65,
+            "fights": 21,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "fighter2": {
+            "name": "Diego Silva",
+            "record": "22-6-1",
+            "winRate": 75.9,
+            "strikeAccuracy": 45,
+            "takedownAccuracy": 60,
+            "submissionRate": 35,
+            "knockoutPower": 60,
+            "defense": 70,
+            "fights": 29,
+            "recentForm": ["win", "loss", "win", "win", "draw"]
+          },
+          "odds": {
+            "fighter1": 1.55,
+            "fighter2": 2.60
+          }
+        }
+      ]
+    }
+  ]
+}

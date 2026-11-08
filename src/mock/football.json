@@ -1,0 +1,64 @@
+{
+  "matches": [
+    {
+      "id": "match-1",
+      "league": "Premier League",
+      "date": "2025-12-20T15:00:00Z",
+      "team1": {
+        "name": "Manchester City",
+        "winRate": 72,
+        "offensiveRating": 115,
+        "defensiveRating": 92,
+        "last5Wins": 4,
+        "isHome": true,
+        "h2hWins": 7,
+        "recentForm": ["win", "win", "draw", "win", "win"]
+      },
+      "team2": {
+        "name": "Liverpool",
+        "winRate": 68,
+        "offensiveRating": 110,
+        "defensiveRating": 95,
+        "last5Wins": 3,
+        "isHome": false,
+        "h2hWins": 5,
+        "recentForm": ["win", "win", "loss", "win", "draw"]
+      },
+      "odds": {
+        "team1Win": 2.10,
+        "draw": 3.40,
+        "team2Win": 3.50
+      }
+    },
+    {
+      "id": "match-2",
+      "league": "La Liga",
+      "date": "2025-12-21T20:00:00Z",
+      "team1": {
+        "name": "Real Madrid",
+        "winRate": 75,
+        "offensiveRating": 118,
+        "defensiveRating": 90,
+        "last5Wins": 5,
+        "isHome": true,
+        "h2hWins": 8,
+        "recentForm": ["win", "win", "win", "win", "win"]
+      },
+      "team2": {
+        "name": "Barcelona",
+        "winRate": 70,
+        "offensiveRating": 112,
+        "defensiveRating": 93,
+        "last5Wins": 4,
+        "isHome": false,
+        "h2hWins": 6,
+        "recentForm": ["win", "draw", "win", "win", "win"]
+      },
+      "odds": {
+        "team1Win": 1.95,
+        "draw": 3.60,
+        "team2Win": 3.80
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "nba_player_1",
+    "fullName": "LeBron James",
+    "teamId": "nba_team_1",
+    "position": "F",
+    "jerseyNumber": 23
+  },
+  {
+    "id": "nba_player_2",
+    "fullName": "Stephen Curry",
+    "teamId": "nba_team_2",
+    "position": "G",
+    "jerseyNumber": 30
+  },
+  {
+    "id": "nba_player_3",
+    "fullName": "Jayson Tatum",
+    "teamId": "nba_team_3",
+    "position": "F",
+    "jerseyNumber": 0
+  },
+  {
+    "id": "nba_player_4",
+    "fullName": "Kevin Durant",
+    "teamId": "nba_team_4",
+    "position": "F",
+    "jerseyNumber": 35
+  }
+]

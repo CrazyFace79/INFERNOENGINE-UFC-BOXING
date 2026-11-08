@@ -1,0 +1,76 @@
+{
+  "games": [
+    {
+      "id": "nba-upcoming-1",
+      "date": "2025-11-25T19:30:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Boston Celtics" },
+      "competitor_b": { "name": "Milwaukee Bucks" },
+      "odds": { "competitor_a": 1.65, "competitor_b": 2.25 }
+    },
+    {
+      "id": "nba-upcoming-2",
+      "date": "2025-11-25T22:00:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Golden State Warriors" },
+      "competitor_b": { "name": "Phoenix Suns" },
+      "odds": { "competitor_a": 1.80, "competitor_b": 2.00 }
+    },
+    {
+      "id": "nba-upcoming-3",
+      "date": "2025-11-26T20:00:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Denver Nuggets" },
+      "competitor_b": { "name": "Los Angeles Lakers" },
+      "odds": { "competitor_a": 1.50, "competitor_b": 2.60 }
+    },
+    {
+      "id": "nba-upcoming-4",
+      "date": "2025-11-28T19:00:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Philadelphia 76ers" },
+      "competitor_b": { "name": "Miami Heat" },
+      "odds": { "competitor_a": 1.71, "competitor_b": 2.15 }
+    },
+    {
+      "id": "nba-upcoming-5",
+      "date": "2025-12-01T20:30:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Dallas Mavericks" },
+      "competitor_b": { "name": "San Antonio Spurs" },
+      "odds": { "competitor_a": 1.35, "competitor_b": 3.20 }
+    },
+    {
+      "id": "nba-upcoming-6",
+      "date": "2025-12-05T22:30:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "LA Clippers" },
+      "competitor_b": { "name": "Sacramento Kings" },
+      "odds": { "competitor_a": 1.85, "competitor_b": 1.95 }
+    },
+    {
+      "id": "nba-upcoming-7",
+      "date": "2025-12-10T19:00:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "New York Knicks" },
+      "competitor_b": { "name": "Brooklyn Nets" },
+      "odds": { "competitor_a": 1.77, "competitor_b": 2.05 }
+    },
+    {
+      "id": "nba-upcoming-8",
+      "date": "2025-12-25T12:00:00Z",
+      "sport": "NBA",
+      "status": "upcoming",
+      "competitor_a": { "name": "Lakers" },
+      "competitor_b": { "name": "Celtics" },
+      "odds": { "competitor_a": 1.91, "competitor_b": 1.91 }
+    }
+  ]
+}

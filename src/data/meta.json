@@ -1,0 +1,46 @@
+{
+ "built": "2026-11-03T17:43:46",
+ "source": "UFCStats (ufcstats.com)",
+ "events": 795,
+ "fights": 9001,
+ "fighters": 4624,
+ "active_fighters": 810,
+ "first_event": "1994-03-11",
+ "last_event": "2026-10-31",
+ "elo_k": 40,
+ "elo_calibration": {
+  "all": {
+   "fights": 8842,
+   "accuracy": 0.5745,
+   "log_loss": 0.6819,
+   "brier": 0.2444
+  },
+  "since_2015": {
+   "fights": 5820,
+   "accuracy": 0.5601,
+   "log_loss": 0.6829,
+   "brier": 0.2449
+  }
+ },
+ "model_test": {
+  "Elo puro": {
+   "model": "Elo puro",
+   "log_loss": 0.6812,
+   "brier": 0.2441,
+   "accuracy": 0.5595
+  },
+  "Elo reajustado": {
+   "model": "Elo reajustado",
+   "log_loss": 0.6808,
+   "brier": 0.2439,
+   "accuracy": 0.5595
+  },
+  "Elo + factores": {
+   "model": "Elo + factores",
+   "log_loss": 0.6575,
+   "brier": 0.2326,
+   "accuracy": 0.6121
+  }
+ },
+ "model_test_fights": 2511
+}

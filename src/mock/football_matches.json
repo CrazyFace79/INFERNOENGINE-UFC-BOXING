@@ -1,0 +1,24 @@
+[
+  {
+    "id": "match_101",
+    "leagueId": "league_1",
+    "homeTeamId": "team_1",
+    "awayTeamId": "team_2",
+    "matchDate": "2025-11-22T15:00:00Z",
+    "status": "scheduled",
+    "homeScore": null,
+    "awayScore": null,
+    "referee": "Anthony Taylor"
+  },
+  {
+    "id": "match_102",
+    "leagueId": "league_1",
+    "homeTeamId": "team_3",
+    "awayTeamId": "team_4",
+    "matchDate": "2025-11-23T19:00:00Z",
+    "status": "scheduled",
+    "homeScore": null,
+    "awayScore": null,
+    "referee": "Michael Oliver"
+  }
+]

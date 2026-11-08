@@ -1,0 +1,34 @@
+[
+  {
+    "id": "team_1",
+    "name": "Manchester United",
+    "country": "England",
+    "leagueId": "league_1",
+    "venueName": "Old Trafford",
+    "venueCapacity": 74310
+  },
+  {
+    "id": "team_2",
+    "name": "Liverpool",
+    "country": "England",
+    "leagueId": "league_1",
+    "venueName": "Anfield",
+    "venueCapacity": 61276
+  },
+  {
+    "id": "team_3",
+    "name": "Real Madrid",
+    "country": "Spain",
+    "leagueId": "league_2",
+    "venueName": "Santiago Bernabéu",
+    "venueCapacity": 81044
+  },
+  {
+    "id": "team_4",
+    "name": "FC Barcelona",
+    "country": "Spain",
+    "leagueId": "league_2",
+    "venueName": "Camp Nou",
+    "venueCapacity": 99354
+  }
+]

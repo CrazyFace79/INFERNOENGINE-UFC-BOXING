@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "mlb-1",
+      "name": "Yankees vs. Red Sox",
+      "date": "2026-04-10T19:05:00Z",
+      "location": "Yankee Stadium",
+      "sport": "MLB",
+      "status": "upcoming",
+      "competitor_a": { "name": "New York Yankees" },
+      "competitor_b": { "name": "Boston Red Sox" },
+      "odds": { "competitor_a": 1.70, "competitor_b": 2.15 }
+    },
+    {
+      "id": "mlb-2",
+      "name": "Dodgers vs. Giants",
+      "date": "2026-04-12T20:10:00Z",
+      "location": "Dodger Stadium",
+      "sport": "MLB",
+      "status": "upcoming",
+      "competitor_a": { "name": "Los Angeles Dodgers" },
+      "competitor_b": { "name": "San Francisco Giants" },
+      "odds": { "competitor_a": 1.55, "competitor_b": 2.45 }
+    }
+  ]
+}

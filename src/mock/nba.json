@@ -1,0 +1,60 @@
+{
+  "games": [
+    {
+      "id": "game-1",
+      "date": "2025-12-18T19:30:00Z",
+      "team1": {
+        "name": "Los Angeles Lakers",
+        "winRate": 65,
+        "offensiveRating": 112,
+        "defensiveRating": 108,
+        "last5Wins": 3,
+        "isHome": true,
+        "h2hWins": 6,
+        "recentForm": ["win", "loss", "win", "win", "loss"]
+      },
+      "team2": {
+        "name": "Boston Celtics",
+        "winRate": 70,
+        "offensiveRating": 115,
+        "defensiveRating": 105,
+        "last5Wins": 4,
+        "isHome": false,
+        "h2hWins": 7,
+        "recentForm": ["win", "win", "win", "loss", "win"]
+      },
+      "odds": {
+        "team1": 2.30,
+        "team2": 1.65
+      }
+    },
+    {
+      "id": "game-2",
+      "date": "2025-12-19T20:00:00Z",
+      "team1": {
+        "name": "Golden State Warriors",
+        "winRate": 68,
+        "offensiveRating": 114,
+        "defensiveRating": 107,
+        "last5Wins": 4,
+        "isHome": true,
+        "h2hWins": 5,
+        "recentForm": ["win", "win", "win", "loss", "win"]
+      },
+      "team2": {
+        "name": "Milwaukee Bucks",
+        "winRate": 66,
+        "offensiveRating": 111,
+        "defensiveRating": 106,
+        "last5Wins": 3,
+        "isHome": false,
+        "h2hWins": 4,
+        "recentForm": ["win", "loss", "win", "win", "loss"]
+      },
+      "odds": {
+        "team1": 1.85,
+        "team2": 2.05
+      }
+    }
+  ]
+}

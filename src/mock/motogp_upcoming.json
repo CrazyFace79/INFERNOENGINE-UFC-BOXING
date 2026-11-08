@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "motogp-1",
+      "name": "Valencia Grand Prix",
+      "date": "2025-11-17T13:00:00Z",
+      "location": "Circuit Ricardo Tormo",
+      "sport": "MotoGP",
+      "status": "upcoming",
+      "competitor_a": { "name": "Francesco Bagnaia" },
+      "competitor_b": { "name": "Jorge Martín" },
+      "odds": { "competitor_a": 2.00, "competitor_b": 2.20 }
+    },
+    {
+      "id": "motogp-2",
+      "name": "Qatar Grand Prix",
+      "date": "2026-03-09T17:00:00Z",
+      "location": "Lusail International Circuit",
+      "sport": "MotoGP",
+      "status": "upcoming",
+      "competitor_a": { "name": "Marc Márquez" },
+      "competitor_b": { "name": "Fabio Quartararo" },
+      "odds": { "competitor_a": 2.50, "competitor_b": 2.80 }
+    }
+  ]
+}

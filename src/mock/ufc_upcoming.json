@@ -1,0 +1,340 @@
+{
+  "events": [
+    {
+      "id": "ufc-upcoming-1",
+      "name": "UFC Fight Night: Costa vs. Adesanya II",
+      "date": "2025-12-06T20:00:00Z",
+      "location": "Miami, FL",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-101",
+          "weightClass": "Middleweight",
+          "competitor_a": {
+            "name": "Paulo Costa",
+            "record": "14-3-0",
+            "winRate": 82.3,
+            "strikeAccuracy": 60,
+            "takedownAccuracy": 80,
+            "submissionRate": 7,
+            "knockoutPower": 78,
+            "defense": 55,
+            "fights": 17,
+            "recentForm": ["win", "loss", "win", "loss", "win"]
+          },
+          "competitor_b": {
+            "name": "Israel Adesanya",
+            "record": "24-3-0",
+            "winRate": 88.9,
+            "strikeAccuracy": 49,
+            "takedownAccuracy": 14,
+            "submissionRate": 0,
+            "knockoutPower": 62,
+            "defense": 58,
+            "fights": 27,
+            "recentForm": ["loss", "win", "win", "loss", "win"]
+          },
+          "odds": {
+            "competitor_a": 2.50,
+            "competitor_b": 1.57
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-2",
+      "name": "UFC 305: Jones vs. Pavlovich",
+      "date": "2025-12-20T22:00:00Z",
+      "location": "Las Vegas, NV",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-102",
+          "weightClass": "Heavyweight",
+          "competitor_a": {
+            "name": "Jon Jones",
+            "record": "27-1-0 (1 NC)",
+            "winRate": 96.4,
+            "strikeAccuracy": 58,
+            "takedownAccuracy": 45,
+            "submissionRate": 22,
+            "knockoutPower": 37,
+            "defense": 64,
+            "fights": 29,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "competitor_b": {
+            "name": "Sergei Pavlovich",
+            "record": "18-2-0",
+            "winRate": 90,
+            "strikeAccuracy": 48,
+            "takedownAccuracy": 0,
+            "submissionRate": 0,
+            "knockoutPower": 83,
+            "defense": 53,
+            "fights": 20,
+            "recentForm": ["loss", "win", "win", "win", "win"]
+          },
+          "odds": {
+            "competitor_a": 1.62,
+            "competitor_b": 2.30
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-3",
+      "name": "UFC Fight Night: Gane vs. Almeida",
+      "date": "2026-01-10T19:00:00Z",
+      "location": "Paris, France",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-103",
+          "weightClass": "Heavyweight",
+          "competitor_a": {
+            "name": "Ciryl Gane",
+            "record": "12-2-0",
+            "winRate": 85.7,
+            "strikeAccuracy": 60,
+            "takedownAccuracy": 25,
+            "submissionRate": 25,
+            "knockoutPower": 50,
+            "defense": 62,
+            "fights": 14,
+            "recentForm": ["win", "loss", "win", "loss", "win"]
+          },
+          "competitor_b": {
+            "name": "Jailton Almeida",
+            "record": "20-3-0",
+            "winRate": 87,
+            "strikeAccuracy": 55,
+            "takedownAccuracy": 61,
+            "submissionRate": 35,
+            "knockoutPower": 35,
+            "defense": 40,
+            "fights": 23,
+            "recentForm": ["loss", "win", "win", "win", "win"]
+          },
+          "odds": {
+            "competitor_a": 1.44,
+            "competitor_b": 2.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-4",
+      "name": "UFC 308: Makhachev vs. Tsarukyan II",
+      "date": "2026-01-24T21:00:00Z",
+      "location": "Abu Dhabi, UAE",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-104",
+          "weightClass": "Lightweight",
+          "competitor_a": {
+            "name": "Islam Makhachev",
+            "record": "26-1-0",
+            "winRate": 96.3,
+            "strikeAccuracy": 60,
+            "takedownAccuracy": 61,
+            "submissionRate": 42,
+            "knockoutPower": 19,
+            "defense": 61,
+            "fights": 27,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "competitor_b": {
+            "name": "Arman Tsarukyan",
+            "record": "22-3-0",
+            "winRate": 88,
+            "strikeAccuracy": 48,
+            "takedownAccuracy": 35,
+            "submissionRate": 20,
+            "knockoutPower": 36,
+            "defense": 58,
+            "fights": 25,
+            "recentForm": ["win", "win", "win", "win", "loss"]
+          },
+          "odds": {
+            "competitor_a": 1.30,
+            "competitor_b": 3.50
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-5",
+      "name": "UFC Fight Night: O'Malley vs. Dvalishvili",
+      "date": "2026-02-07T20:00:00Z",
+      "location": "Austin, TX",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-105",
+          "weightClass": "Bantamweight",
+          "competitor_a": {
+            "name": "Sean O'Malley",
+            "record": "18-1-0 (1 NC)",
+            "winRate": 94.7,
+            "strikeAccuracy": 61,
+            "takedownAccuracy": 42,
+            "submissionRate": 5,
+            "knockoutPower": 67,
+            "defense": 62,
+            "fights": 20,
+            "recentForm": ["win", "win", "win", "win", "NC"]
+          },
+          "competitor_b": {
+            "name": "Merab Dvalishvili",
+            "record": "17-4-0",
+            "winRate": 81,
+            "strikeAccuracy": 41,
+            "takedownAccuracy": 40,
+            "submissionRate": 6,
+            "knockoutPower": 18,
+            "defense": 56,
+            "fights": 21,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "odds": {
+            "competitor_a": 2.10,
+            "competitor_b": 1.72
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-6",
+      "name": "UFC 310: Edwards vs. Rakhmonov",
+      "date": "2026-02-21T22:00:00Z",
+      "location": "London, England",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-106",
+          "weightClass": "Welterweight",
+          "competitor_a": {
+            "name": "Leon Edwards",
+            "record": "22-3-0 (1 NC)",
+            "winRate": 88,
+            "strikeAccuracy": 53,
+            "takedownAccuracy": 33,
+            "submissionRate": 14,
+            "knockoutPower": 32,
+            "defense": 53,
+            "fights": 26,
+            "recentForm": ["win", "win", "NC", "win", "win"]
+          },
+          "competitor_b": {
+            "name": "Shavkat Rakhmonov",
+            "record": "18-0-0",
+            "winRate": 100,
+            "strikeAccuracy": 50,
+            "takedownAccuracy": 50,
+            "submissionRate": 50,
+            "knockoutPower": 44,
+            "defense": 57,
+            "fights": 18,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "odds": {
+            "competitor_a": 2.25,
+            "competitor_b": 1.66
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-7",
+      "name": "UFC Fight Night: Volkanovski vs. Topuria II",
+      "date": "2026-03-07T20:00:00Z",
+      "location": "Sydney, Australia",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-107",
+          "weightClass": "Featherweight",
+          "competitor_a": {
+            "name": "Alexander Volkanovski",
+            "record": "26-4-0",
+            "winRate": 86.7,
+            "strikeAccuracy": 56,
+            "takedownAccuracy": 37,
+            "submissionRate": 11,
+            "knockoutPower": 46,
+            "defense": 58,
+            "fights": 30,
+            "recentForm": ["loss", "loss", "win", "loss", "win"]
+          },
+          "competitor_b": {
+            "name": "Ilia Topuria",
+            "record": "15-0-0",
+            "winRate": 100,
+            "strikeAccuracy": 46,
+            "takedownAccuracy": 31,
+            "submissionRate": 53,
+            "knockoutPower": 27,
+            "defense": 65,
+            "fights": 15,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "odds": {
+            "competitor_a": 2.00,
+            "competitor_b": 1.80
+          }
+        }
+      ]
+    },
+    {
+      "id": "ufc-upcoming-8",
+      "name": "UFC Fight Night: Chimaev vs. Whittaker",
+      "date": "2026-03-21T19:00:00Z",
+      "location": "Riyadh, Saudi Arabia",
+      "sport": "UFC",
+      "status": "upcoming",
+      "fights": [
+        {
+          "id": "ufc-fight-108",
+          "weightClass": "Middleweight",
+          "competitor_a": {
+            "name": "Khamzat Chimaev",
+            "record": "13-0-0",
+            "winRate": 100,
+            "strikeAccuracy": 73,
+            "takedownAccuracy": 62,
+            "submissionRate": 38,
+            "knockoutPower": 46,
+            "defense": 60,
+            "fights": 13,
+            "recentForm": ["win", "win", "win", "win", "win"]
+          },
+          "competitor_b": {
+            "name": "Robert Whittaker",
+            "record": "25-7-0",
+            "winRate": 78.1,
+            "strikeAccuracy": 42,
+            "takedownAccuracy": 38,
+            "submissionRate": 21,
+            "knockoutPower": 37,
+            "defense": 60,
+            "fights": 32,
+            "recentForm": ["win", "loss", "win", "win", "loss"]
+          },
+          "odds": {
+            "competitor_a": 1.40,
+            "competitor_b": 2.90
+          }
+        }
+      ]
+    }
+  ]
+}

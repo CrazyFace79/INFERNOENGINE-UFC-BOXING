@@ -1,0 +1,11 @@
+[
+  {
+    "id": "fight_101",
+    "eventId": "ufc_event_300",
+    "fighter1Id": "fighter_1",
+    "fighter2Id": "fighter_2",
+    "weightClass": "Heavyweight",
+    "status": "scheduled",
+    "scheduledDate": "2025-11-29T22:00:00Z"
+  }
+]

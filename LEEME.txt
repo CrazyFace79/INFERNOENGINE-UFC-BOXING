@@ -1,0 +1,18 @@
+TRAZOPS · SPORTS ANALYZER (UFC, fútbol, tenis ATP/WTA, NBA, NFL)
+
+ARRANCAR
+  1. Node.js LTS (nodejs.org) si no lo tienes
+  2. En esta carpeta:   npm install      (la primera vez y cada vez que cambie package.json)
+  3.                    npm run dev
+  4. Abrir http://localhost:3000
+
+QUÉ HAY
+  ¿Dónde se gana más?  backtest con cuotas reales de cada deporte
+  UFC                  base de datos completa, modelo Elo + factores, carteleras próximas
+  Fútbol               37 ligas, temporada 2026-27 al día, próximos partidos (21 días)
+  Tenis ATP / WTA      Elo general y por superficie
+  NBA / NFL            Elo con la temporada en curso; NFL con moneylines de la jornada
+
+DATOS
+  src/data/            UFC
+  src/data/sports/     resto de deportes (generados con TRAZOPS_SPORTS_DATABASE)

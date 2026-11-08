@@ -1,0 +1,26 @@
+{
+  "events": [
+    {
+      "id": "esports-1",
+      "name": "League of Legends World Championship Final",
+      "date": "2025-11-19T12:00:00Z",
+      "location": "Seoul, South Korea",
+      "sport": "eSports",
+      "status": "upcoming",
+      "competitor_a": { "name": "T1" },
+      "competitor_b": { "name": "JD Gaming" },
+      "odds": { "competitor_a": 1.60, "competitor_b": 2.30 }
+    },
+    {
+      "id": "esports-2",
+      "name": "CS:GO Major Grand Final",
+      "date": "2025-12-08T18:00:00Z",
+      "location": "Copenhagen, Denmark",
+      "sport": "eSports",
+      "status": "upcoming",
+      "competitor_a": { "name": "FaZe Clan" },
+      "competitor_b": { "name": "Natus Vincere" },
+      "odds": { "competitor_a": 1.83, "competitor_b": 1.95 }
+    }
+  ]
+}

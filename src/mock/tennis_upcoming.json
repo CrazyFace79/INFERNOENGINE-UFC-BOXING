@@ -1,0 +1,70 @@
+{
+  "events": [
+    {
+      "id": "tennis-1",
+      "name": "ATP Finals - Final",
+      "date": "2025-11-23T14:00:00Z",
+      "location": "Turin, Italy",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Novak Djokovic" },
+      "competitor_b": { "name": "Carlos Alcaraz" },
+      "odds": { "competitor_a": 1.80, "competitor_b": 2.00 }
+    },
+    {
+      "id": "tennis-2",
+      "name": "Australian Open - QF",
+      "date": "2026-01-22T08:00:00Z",
+      "location": "Melbourne, Australia",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Jannik Sinner" },
+      "competitor_b": { "name": "Daniil Medvedev" },
+      "odds": { "competitor_a": 1.62, "competitor_b": 2.30 }
+    },
+    {
+      "id": "tennis-3",
+      "name": "Roland Garros - SF",
+      "date": "2026-06-05T13:00:00Z",
+      "location": "Paris, France",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Rafael Nadal" },
+      "competitor_b": { "name": "Alexander Zverev" },
+      "odds": { "competitor_a": 1.57, "competitor_b": 2.40 }
+    },
+    {
+      "id": "tennis-4",
+      "name": "Wimbledon - Final",
+      "date": "2026-07-12T13:00:00Z",
+      "location": "London, England",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Carlos Alcaraz" },
+      "competitor_b": { "name": "Jannik Sinner" },
+      "odds": { "competitor_a": 1.91, "competitor_b": 1.91 }
+    },
+    {
+      "id": "tennis-5",
+      "name": "US Open - R16",
+      "date": "2026-09-06T19:00:00Z",
+      "location": "New York, NY",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Taylor Fritz" },
+      "competitor_b": { "name": "Holger Rune" },
+      "odds": { "competitor_a": 2.10, "competitor_b": 1.72 }
+    },
+    {
+      "id": "tennis-6",
+      "name": "Indian Wells - Final",
+      "date": "2026-03-22T15:00:00Z",
+      "location": "Indian Wells, CA",
+      "sport": "Tennis",
+      "status": "upcoming",
+      "competitor_a": { "name": "Daniil Medvedev" },
+      "competitor_b": { "name": "Carlos Alcaraz" },
+      "odds": { "competitor_a": 2.50, "competitor_b": 1.53 }
+    }
+  ]
+}

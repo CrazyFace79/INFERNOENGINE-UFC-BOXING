@@ -1,0 +1,104 @@
+{
+  "matches": [
+    {
+      "id": "football-upcoming-1",
+      "league": "Premier League",
+      "date": "2025-11-22T15:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Manchester United" },
+      "competitor_b": { "name": "Chelsea" },
+      "odds": { "competitor_a": 2.40, "draw": 3.40, "competitor_b": 2.90 }
+    },
+    {
+      "id": "football-upcoming-2",
+      "league": "La Liga",
+      "date": "2025-11-23T20:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Atletico Madrid" },
+      "competitor_b": { "name": "Real Sociedad" },
+      "odds": { "competitor_a": 1.90, "draw": 3.50, "competitor_b": 4.00 }
+    },
+    {
+      "id": "football-upcoming-3",
+      "league": "Serie A",
+      "date": "2025-11-23T19:45:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Juventus" },
+      "competitor_b": { "name": "Inter Milan" },
+      "odds": { "competitor_a": 3.10, "draw": 3.20, "competitor_b": 2.40 }
+    },
+    {
+      "id": "football-upcoming-4",
+      "league": "Bundesliga",
+      "date": "2025-11-22T17:30:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Borussia Dortmund" },
+      "competitor_b": { "name": "RB Leipzig" },
+      "odds": { "competitor_a": 2.60, "draw": 3.60, "competitor_b": 2.50 }
+    },
+    {
+      "id": "football-upcoming-5",
+      "league": "Champions League",
+      "date": "2025-11-26T20:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Bayern Munich" },
+      "competitor_b": { "name": "FC Barcelona" },
+      "odds": { "competitor_a": 1.80, "draw": 4.00, "competitor_b": 4.20 }
+    },
+    {
+      "id": "football-upcoming-6",
+      "league": "Premier League",
+      "date": "2025-11-29T12:30:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Arsenal" },
+      "competitor_b": { "name": "Tottenham Hotspur" },
+      "odds": { "competitor_a": 2.00, "draw": 3.60, "competitor_b": 3.60 }
+    },
+    {
+      "id": "football-upcoming-7",
+      "league": "La Liga",
+      "date": "2025-12-07T20:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Real Madrid" },
+      "competitor_b": { "name": "Sevilla" },
+      "odds": { "competitor_a": 1.50, "draw": 4.50, "competitor_b": 6.50 }
+    },
+    {
+      "id": "football-upcoming-8",
+      "league": "Serie A",
+      "date": "2025-12-06T19:45:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "AC Milan" },
+      "competitor_b": { "name": "Napoli" },
+      "odds": { "competitor_a": 2.20, "draw": 3.30, "competitor_b": 3.30 }
+    },
+    {
+      "id": "football-upcoming-9",
+      "league": "Champions League",
+      "date": "2025-12-10T20:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "Paris Saint-Germain" },
+      "competitor_b": { "name": "Manchester City" },
+      "odds": { "competitor_a": 3.50, "draw": 3.80, "competitor_b": 1.95 }
+    },
+    {
+      "id": "football-upcoming-10",
+      "league": "Ligue 1",
+      "date": "2025-12-14T20:00:00Z",
+      "sport": "Football",
+      "status": "upcoming",
+      "competitor_a": { "name": "AS Monaco" },
+      "competitor_b": { "name": "Olympique de Marseille" },
+      "odds": { "competitor_a": 2.10, "draw": 3.50, "competitor_b": 3.40 }
+    }
+  ]
+}
