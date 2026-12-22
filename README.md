@@ -1,73 +1,99 @@
-# Welcome to your Lovable project
+# 🔥 INFERNO ENGINE PRO
 
-## Project info
+Análisis profesional de apuestas deportivas para UFC y Boxing.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+**Filosofía:** Si no hay edge real, no hay pick.
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+- **Frontend:** Next.js 14 (App Router)
+- **Backend:** Supabase (Postgres + RLS + Auth)
+- **Pagos:** Stripe Subscriptions
+- **Deploy:** Vercel
 
-**Use Lovable**
+## Características
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- ✅ Cálculo real de Expected Value (EV)
+- ✅ Clasificación GODMODE (EV ≥ 6%, conf ≥ 70) y VALUE (EV ≥ 3%)
+- ✅ Máximo 1 pick por evento (conflict resolver)
+- ✅ Días con 0 picks son normales
+- ✅ Planes FREE / PRO / ELITE con Stripe
 
-Changes made via Lovable will be committed automatically to this repo.
+## Setup Local
 
-**Use your preferred IDE**
+```bash
+# 1. Instalar dependencias
+npm install
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+# 2. Configurar variables de entorno
+cp .env.example .env.local
+# Editar .env.local con tus credenciales
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+# 3. Ejecutar migraciones en Supabase
+# (desde el dashboard de Supabase, ejecutar SQL en supabase/migrations/)
 
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# 4. Iniciar servidor de desarrollo
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## Variables de Entorno
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```env
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 
-**Use GitHub Codespaces**
+# Stripe
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_PRO=
+STRIPE_PRICE_ELITE=
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Reglas del Motor
 
-## What technologies are used for this project?
+1. **EV ≤ 0** → NO PICK
+2. **modelProb null/0** → NO PICK
+3. **confidence < 50** → NO PICK
+4. **Máximo 1 pick por evento** (se elige el de mayor EV)
+5. **AVOID nunca se muestra**
 
-This project is built with:
+## Clasificación
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+| Tipo | Requisitos | Stake |
+|------|-----------|-------|
+| GODMODE | EV ≥ 6% AND conf ≥ 70 | 1.0% |
+| VALUE | EV ≥ 3% | 0.5% |
 
-## How can I deploy this project?
+## Planes
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+| Feature | FREE | PRO | ELITE |
+|---------|------|-----|-------|
+| Picks/día | 0-1 | 1-3 | 1-3 |
+| GODMODE | ❌ | ✅ | ✅ |
+| Stakes | ❌ | ✅ | ✅ |
+| Historial | Limitado | Completo | Completo |
+| Alertas | ❌ | ✅ | Premium |
+| Acceso anticipado | ❌ | ❌ | ✅ |
 
-## Can I connect a custom domain to my Lovable project?
+## Deploy en Vercel
 
-Yes, you can!
+1. Conectar repositorio en Vercel
+2. Configurar variables de entorno
+3. Deploy automático
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Stripe Setup
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+1. Crear productos en Stripe Dashboard:
+   - PRO: €19/mes
+   - ELITE: €49/mes
+
+2. Crear webhook apuntando a `/api/webhooks/stripe`
+   - Eventos: `checkout.session.completed`, `customer.subscription.*`, `invoice.payment_failed`
+
+3. Copiar IDs a variables de entorno
+
+## Disclaimer
+
+⚠️ Las apuestas conllevan riesgo. No garantizamos beneficios. Solo proporcionamos análisis basado en datos.
