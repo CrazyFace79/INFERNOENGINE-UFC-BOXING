@@ -1,230 +1,100 @@
-import { Brain, DollarSign, Flame, X, TrendingUp, AlertTriangle, Target } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { CombatScoreBar } from '@/components/CombatScoreBar';
-import type { PickCard as PickCardType } from '@/types/combat';
-import { cn } from '@/lib/utils';
+'use client'
+
+import { ProcessedPick, SubscriptionPlan, PLAN_LIMITS } from '@/types'
+import { formatPercentage, formatOdds, formatDate } from '@/lib/utils'
 
 interface PickCardProps {
-  pick: PickCardType;
-  className?: string;
-  style?: React.CSSProperties;
+  pick: ProcessedPick
+  userPlan: SubscriptionPlan
 }
 
-export function PickCard({ pick, className, style }: PickCardProps) {
-  const { combatRead, valuePlay, pickType, marketStatus } = pick;
+export function PickCard({ pick, userPlan }: PickCardProps) {
+  const limits = PLAN_LIMITS[userPlan]
+  const isGodmode = pick.pickType === 'GODMODE'
 
-  const getPickIcon = () => {
-    switch (pickType) {
-      case 'COMBAT_READ':
-        return <Brain className="w-4 h-4" />;
-      case 'VALUE_PLAY':
-        return <DollarSign className="w-4 h-4" />;
-      case 'KILL_SHOT':
-        return <Flame className="w-4 h-4" />;
-      case 'SKIP':
-        return <X className="w-4 h-4" />;
-    }
-  };
-
-  const getPickBadgeVariant = () => {
-    switch (pickType) {
-      case 'COMBAT_READ':
-        return 'combatRead';
-      case 'VALUE_PLAY':
-        return 'valuePlay';
-      case 'KILL_SHOT':
-        return 'killShot';
-      case 'SKIP':
-        return 'skip';
-    }
-  };
-
-  const getMarketStatusText = () => {
-    switch (marketStatus) {
-      case 'NO_MARKET':
-        return 'Sin mercado';
-      case 'NOT_BETTABLE':
-        return 'No apostable';
-      case 'BET_ALLOWED':
-        return 'Apuesta permitida';
-    }
-  };
-
-  const getMarketStatusClass = () => {
-    switch (marketStatus) {
-      case 'NO_MARKET':
-        return 'text-muted-foreground';
-      case 'NOT_BETTABLE':
-        return 'text-destructive';
-      case 'BET_ALLOWED':
-        return 'text-success';
-    }
-  };
-
-  const isWinnerFighter1 = combatRead.winner === combatRead.fighter1.name;
+  // FREE users can't see GODMODE picks
+  if (isGodmode && !limits.showGodmode) {
+    return (
+      <div className="border border-zinc-800 rounded-lg p-6 bg-zinc-900/50">
+        <div className="text-center">
+          <div className="text-orange-500 font-mono text-sm mb-2">🔒 GODMODE PICK</div>
+          <div className="text-zinc-400 text-sm">
+            Actualiza a PRO para ver picks GODMODE
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div 
-      className={cn(
-        'card-inferno rounded-lg overflow-hidden animate-slide-up',
-        pickType === 'KILL_SHOT' && 'ember-glow-strong',
-        className
-      )}
-      style={style}
-    >
+    <div className={`border rounded-lg p-6 ${
+      isGodmode
+        ? 'border-orange-500/50 bg-orange-950/20'
+        : 'border-zinc-700/50 bg-zinc-900/50'
+    }`}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+      <div className="flex items-center justify-between mb-4">
+        <div className={`px-3 py-1 rounded-full text-xs font-mono font-semibold ${
+          isGodmode
+            ? 'bg-orange-500/20 text-orange-400'
+            : 'bg-emerald-500/20 text-emerald-400'
+        }`}>
+          {pick.pickType}
+        </div>
+        <div className="text-xs text-zinc-500 font-mono">
+          {pick.sport.toUpperCase()}
+        </div>
+      </div>
+
+      {/* Event */}
+      <div className="mb-4">
+        <div className="text-xs text-zinc-500 mb-1">{formatDate(pick.eventDate)}</div>
+        <div className="text-sm text-zinc-400">{pick.eventName}</div>
+      </div>
+
+      {/* Fighter */}
+      <div className="mb-4">
+        <div className="text-xl font-semibold text-white mb-1">
+          {pick.fighter}
+        </div>
+        <div className="text-sm text-zinc-500">
+          vs {pick.opponent}
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-4 mb-4">
         <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">
-            {combatRead.eventName}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {new Date(combatRead.eventDate).toLocaleDateString('es-ES', {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </p>
+          <div className="text-xs text-zinc-500 mb-1">ODDS</div>
+          <div className="font-mono text-lg text-white">{formatOdds(pick.odds)}</div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={getPickBadgeVariant()} className="flex items-center gap-1.5">
-            {getPickIcon()}
-            {pickType.replace('_', ' ')}
-          </Badge>
+        <div>
+          <div className="text-xs text-zinc-500 mb-1">EV</div>
+          <div className={`font-mono text-lg ${
+            pick.ev >= 0.06 ? 'text-orange-400' : 'text-emerald-400'
+          }`}>
+            +{formatPercentage(pick.ev)}
+          </div>
+        </div>
+        <div>
+          <div className="text-xs text-zinc-500 mb-1">CONF</div>
+          <div className="font-mono text-lg text-white">{pick.confidence.toFixed(0)}%</div>
         </div>
       </div>
 
-      {/* Fighters */}
-      <div className="p-4">
-        <div className="grid grid-cols-[1fr,auto,1fr] gap-4 items-center mb-4">
-          {/* Fighter 1 */}
-          <div className={cn(
-            'fighter-card p-3 rounded-lg text-center',
-            isWinnerFighter1 && 'fighter-winner'
-          )}>
-            <p className="font-display text-lg tracking-wide truncate">
-              {combatRead.fighter1.name}
-            </p>
-            <p className="font-mono text-sm text-muted-foreground">
-              {combatRead.fighter1.record}
-            </p>
-            {isWinnerFighter1 && (
-              <Badge variant="success" className="mt-2 text-xs">
-                <Target className="w-3 h-3 mr-1" />
-                PICK
-              </Badge>
-            )}
-          </div>
-
-          {/* VS */}
-          <div className="text-2xl font-display text-muted-foreground">VS</div>
-
-          {/* Fighter 2 */}
-          <div className={cn(
-            'fighter-card p-3 rounded-lg text-center',
-            !isWinnerFighter1 && 'fighter-winner'
-          )}>
-            <p className="font-display text-lg tracking-wide truncate">
-              {combatRead.fighter2.name}
-            </p>
-            <p className="font-mono text-sm text-muted-foreground">
-              {combatRead.fighter2.record}
-            </p>
-            {!isWinnerFighter1 && (
-              <Badge variant="success" className="mt-2 text-xs">
-                <Target className="w-3 h-3 mr-1" />
-                PICK
-              </Badge>
-            )}
+      {/* Stake - Only for PRO/ELITE */}
+      {limits.showStake && pick.stake > 0 && (
+        <div className="border-t border-zinc-800 pt-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-zinc-500">STAKE RECOMENDADO</span>
+            <span className={`font-mono text-lg font-semibold ${
+              isGodmode ? 'text-orange-400' : 'text-emerald-400'
+            }`}>
+              {pick.stake.toFixed(1)}%
+            </span>
           </div>
         </div>
-
-        {/* Combat Score */}
-        <div className="mb-4">
-          <CombatScoreBar score={combatRead.combatScore} />
-        </div>
-
-        {/* Likely Finish */}
-        <div className="flex items-center justify-between mb-4 p-2 bg-muted/30 rounded">
-          <span className="stat-label">Método probable</span>
-          <span className="font-mono text-sm font-semibold text-primary">
-            {combatRead.likelyFinish}
-          </span>
-        </div>
-
-        {/* Reasoning */}
-        <div className="space-y-1.5 mb-4">
-          {combatRead.reasoning.map((reason, idx) => (
-            <div key={idx} className="flex items-start gap-2 text-sm">
-              <TrendingUp className="w-3.5 h-3.5 text-success mt-0.5 flex-shrink-0" />
-              <span className="text-muted-foreground">{reason}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Market Data (if available) */}
-        {valuePlay && valuePlay.market && (
-          <div className="border-t border-border pt-4 mt-4">
-            <div className="grid grid-cols-3 gap-3 mb-3">
-              <div className="text-center">
-                <p className="stat-label mb-1">EV</p>
-                <p className={cn(
-                  'font-mono text-lg font-bold',
-                  valuePlay.market.ev >= 8 ? 'text-primary' : valuePlay.market.ev >= 6 ? 'text-success' : 'text-muted-foreground'
-                )}>
-                  {valuePlay.market.ev.toFixed(1)}%
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="stat-label mb-1">Kelly</p>
-                <p className="font-mono text-lg font-bold text-foreground">
-                  {valuePlay.market.kelly.toFixed(2)}%
-                </p>
-              </div>
-              <div className="text-center">
-                <p className="stat-label mb-1">Edge</p>
-                <p className={cn(
-                  'font-mono text-lg font-bold',
-                  valuePlay.market.edge > 0 ? 'text-success' : 'text-destructive'
-                )}>
-                  {valuePlay.market.edge > 0 ? '+' : ''}{valuePlay.market.edge.toFixed(1)}%
-                </p>
-              </div>
-            </div>
-
-            {/* Bookmakers */}
-            <div className="flex flex-wrap gap-1.5 mb-3">
-              {valuePlay.market.bookmakers.map((book, idx) => (
-                <span
-                  key={idx}
-                  className={cn(
-                    'text-xs px-2 py-0.5 rounded bg-muted',
-                    book.toLowerCase().includes('pinnacle') && 'bg-primary/20 text-primary'
-                  )}
-                >
-                  {book}
-                </span>
-              ))}
-            </div>
-
-            {/* Block Reason */}
-            {valuePlay.blockReason && (
-              <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 p-2 rounded">
-                <AlertTriangle className="w-4 h-4" />
-                <span>{valuePlay.blockReason}</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Market Status */}
-        <div className="flex items-center justify-between pt-3 border-t border-border">
-          <span className="stat-label">Estado</span>
-          <span className={cn('text-sm font-medium', getMarketStatusClass())}>
-            {getMarketStatusText()}
-          </span>
-        </div>
-      </div>
+      )}
     </div>
-  );
+  )
 }
